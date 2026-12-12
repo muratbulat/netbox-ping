@@ -1,6 +1,6 @@
 # Changelog
 
-## 3.0.0 (unreleased)
+## 3.0.0 (2026-12-12)
 
 First release of **NetBox Ping NG**, a maintained fork of netbox-ping 2.7.0 by Christian Rose.
 
