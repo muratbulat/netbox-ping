@@ -1,0 +1,2379 @@
+# Turkish translation for netbox-ping.
+# This file is distributed under the same license as the netbox-ping package.
+msgid ""
+msgstr ""
+"Project-Id-Version: netbox-ping 2.7.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-12 19:50+0300\n"
+"PO-Revision-Date: 2026-12-12 00:00+0000\n"
+"Last-Translator: netbox-ping maintainers\n"
+"Language-Team: Turkish\n"
+"Language: tr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: api/views.py:81
+msgid "You do not have permission to reset uptime."
+msgstr "Çalışma süresini sıfırlama yetkiniz yok."
+
+#: api/views.py:96
+msgid "Reason must be at least 5 characters (required for audit)."
+msgstr "Gerekçe en az 5 karakter olmalıdır (denetim için zorunlu)."
+
+#: api/views.py:125
+msgid "Uptime statistics reset."
+msgstr "Çalışma süresi istatistikleri sıfırlandı."
+
+#: filtersets.py:12 filtersets.py:46
+msgid "IP address (ID)"
+msgstr "IP adresi (ID)"
+
+#: filtersets.py:73
+msgid "Prefix (ID)"
+msgstr "Önek (ID)"
+
+#: forms.py:19 forms.py:56 tables.py:27 tables.py:114
+#: templates/netbox_ping/inc/ipaddress_ping_panel.html:11
+#: templates/netbox_ping/ipaddress_ping_tab.html:48
+#: templates/netbox_ping/pinghistory.html:28
+#: templates/netbox_ping/pingresult.html:28
+msgid "Status"
+msgstr "Durum"
+
+#: forms.py:23 forms.py:60 models.py:56
+msgid "Reachable"
+msgstr "Ulaşılabilir"
+
+#: forms.py:26 forms.py:35 forms.py:44 forms.py:63
+msgid "Yes"
+msgstr "Evet"
+
+#: forms.py:27 forms.py:36 forms.py:45 forms.py:64
+msgid "No"
+msgstr "Hayır"
+
+#: forms.py:32 models.py:92 templates/netbox_ping/inc/col_ip_ping_status.html:6
+#: templates/netbox_ping/inc/col_pingresult_status.html:5
+#: templates/netbox_ping/inc/ipaddress_ping_panel.html:16
+#: templates/netbox_ping/ipaddress_ping_tab.html:53
+#: templates/netbox_ping/pingresult.html:33
+#: templates/netbox_ping/pingresult_list.html:24
+msgctxt "ping status"
+msgid "Stale"
+msgstr "Eskimiş"
+
+#: forms.py:41 models.py:97
+msgid "New"
+msgstr "Yeni"
+
+#: forms.py:120
+msgid "This file must be inside the configured ssh_key_directory."
+msgstr "Bu dosya, yapılandırılmış ssh_key_directory dizini içinde olmalıdır."
+
+#: forms.py:124
+msgid ""
+"Only a superuser may set this path unless ssh_key_directory is configured."
+msgstr ""
+"ssh_key_directory yapılandırılmadıkça bu yolu yalnızca süper kullanıcı "
+"belirleyebilir."
+
+#: forms.py:134 forms.py:205 forms.py:312 views.py:756
+msgid ""
+"While Auto-Remove is on, changing how hosts are pinged requires "
+"ipam.delete_ipaddress."
+msgstr ""
+"Otomatik kaldırma açıkken ana makinelere ping atma yöntemini değiştirmek "
+"için ipam.delete_ipaddress izni gerekir."
+
+#: forms.py:142 templates/netbox_ping/settings.html:158
+#: templates/netbox_ping/sshjumphost_list.html:26
+msgid "Name"
+msgstr "İsim"
+
+#: forms.py:143 templates/netbox_ping/sshjumphost_list.html:27
+msgctxt "SSH jumphost"
+msgid "Host"
+msgstr "Sunucu"
+
+#: forms.py:144 templates/netbox_ping/sshjumphost_list.html:28
+msgctxt "TCP port"
+msgid "Port"
+msgstr "Port"
+
+#: forms.py:145 templates/netbox_ping/settings.html:160
+#: templates/netbox_ping/sshjumphost_list.html:29
+msgid "Username"
+msgstr "Kullanıcı Adı"
+
+#: forms.py:146
+msgid "Key file"
+msgstr "Anahtar dosyası"
+
+#: forms.py:147
+msgid "Known hosts file"
+msgstr "Bilinen ana makineler dosyası"
+
+#: forms.py:148 templates/netbox_ping/sshjumphost_list.html:31
+msgid "Description"
+msgstr "Açıklama"
+
+#: forms.py:164
+msgid "I understand that auto-remove permanently deletes IP addresses"
+msgstr "Otomatik kaldırmanın IP adreslerini kalıcı olarak sildiğini anlıyorum"
+
+#: forms.py:165
+msgid ""
+"Required when enabling Auto-Remove. You must also hold the "
+"ipam.delete_ipaddress permission."
+msgstr ""
+"Otomatik kaldırmayı etkinleştirirken zorunludur. Ayrıca "
+"ipam.delete_ipaddress iznine sahip olmanız gerekir."
+
+#: forms.py:170
+msgid "Also send the unsent historical events"
+msgstr "Gönderilmemiş geçmiş olayları da gönder"
+
+#: forms.py:181
+#, python-format
+msgid ""
+"By default only events recorded after email notifications are switched on "
+"are sent. Unsent events older than that: %(count)d"
+msgstr ""
+"Varsayılan olarak yalnızca e-posta bildirimleri açıldıktan sonra kaydedilen "
+"olaylar gönderilir. Bundan eski, gönderilmemiş olay sayısı: %(count)d"
+
+#: forms.py:197
+msgid ""
+"Enabling or changing Auto-Remove requires the unrestricted "
+"ipam.delete_ipaddress permission."
+msgstr ""
+"Otomatik kaldırmayı etkinleştirmek veya değiştirmek için kısıtlamasız "
+"ipam.delete_ipaddress izni gerekir."
+
+#: forms.py:208
+msgid "Confirm that auto-remove permanently deletes IP addresses."
+msgstr "Otomatik kaldırmanın IP adreslerini kalıcı olarak sildiğini onaylayın."
+
+#: forms.py:222
+#, python-format
+msgid "This change requires the unrestricted %(perm)s permission."
+msgstr "Bu değişiklik için kısıtlamasız %(perm)s izni gerekir."
+
+#: forms.py:227
+msgid "Changing recipients requires unrestricted ipam.view_ipaddress."
+msgstr ""
+"Alıcıları değiştirmek için kısıtlamasız ipam.view_ipaddress izni gerekir."
+
+#: forms.py:230
+msgid "Enable email notifications to send historical events."
+msgstr "Geçmiş olayları göndermek için e-posta bildirimlerini etkinleştirin."
+
+#: forms.py:232
+msgid "Sending historical events requires unrestricted ipam.view_ipaddress."
+msgstr ""
+"Geçmiş olayları göndermek için kısıtlamasız ipam.view_ipaddress izni gerekir."
+
+#: forms.py:293
+msgid "Enabling discovery requires add_pingresult and ipam.add_ipaddress."
+msgstr ""
+"Keşfi etkinleştirmek için add_pingresult ve ipam.add_ipaddress gerekir."
+
+#: forms.py:305
+msgid ""
+"Enabling scheduled scans requires add_pinghistory and the unrestricted IPAM "
+"permissions that the scan will use."
+msgstr ""
+"Zamanlanmış taramaları etkinleştirmek için add_pinghistory izni ve taramanın "
+"kullanacağı kısıtlamasız IPAM izinleri gerekir."
+
+#: forms.py:317
+msgid "Removing a stale exclusion requires ipam.delete_ipaddress."
+msgstr "Eskime istisnasını kaldırmak için ipam.delete_ipaddress gerekir."
+
+#: forms.py:335 templates/netbox_ping/audit_report_print.html:168
+msgid "Start Date"
+msgstr "Başlangıç tarihi"
+
+#: forms.py:340 templates/netbox_ping/audit_report_print.html:172
+msgid "End Date"
+msgstr "Bitiş tarihi"
+
+#: forms.py:345
+msgid "IP Address / CIDR"
+msgstr "IP adresi / CIDR"
+
+#: forms.py:347
+msgid "e.g. 10.0.0.5 or 10.0.0.0/24"
+msgstr "ör. 10.0.0.5 veya 10.0.0.0/24"
+
+#: forms.py:350
+msgid "Single IP matches host; CIDR matches all IPs within the network."
+msgstr ""
+"Tek IP yalnızca o ana makineyle eşleşir; CIDR ağdaki tüm IP'lerle eşleşir."
+
+#: forms.py:355
+msgid "Tenant"
+msgstr "Kiracı"
+
+#: models.py:11 models.py:23
+msgctxt "schedule interval"
+msgid "Disabled"
+msgstr "Devre dışı"
+
+#: models.py:12 models.py:758
+msgid "Every 5 minutes"
+msgstr "5 dakikada bir"
+
+#: models.py:13 models.py:759
+msgid "Every 15 minutes"
+msgstr "15 dakikada bir"
+
+#: models.py:14 models.py:760
+msgid "Every 30 minutes"
+msgstr "30 dakikada bir"
+
+#: models.py:15 models.py:24 models.py:761
+msgid "Hourly"
+msgstr "Saatlik"
+
+#: models.py:16 models.py:25 models.py:762
+msgid "Every 6 hours"
+msgstr "6 saatte bir"
+
+#: models.py:17 models.py:26 models.py:763
+msgid "Every 12 hours"
+msgstr "12 saatte bir"
+
+#: models.py:18 models.py:27 models.py:764
+msgid "Daily"
+msgstr "Günlük"
+
+#: models.py:19 models.py:28 models.py:765
+msgid "Weekly"
+msgstr "Haftalık"
+
+#: models.py:32
+msgid "IP Went Down"
+msgstr "IP erişilemez oldu"
+
+#: models.py:33
+msgid "IP Came Up"
+msgstr "IP erişilebilir oldu"
+
+#: models.py:34
+msgid "IP Discovered"
+msgstr "IP keşfedildi"
+
+#: models.py:35
+msgid "DNS Changed"
+msgstr "DNS değişti"
+
+#: models.py:36
+msgid "IP Went Stale"
+msgstr "IP eskidi"
+
+#: models.py:37
+msgid "Stale IP Removed"
+msgstr "Eskimiş IP kaldırıldı"
+
+#: models.py:41 models.py:746 models.py:752
+msgid "Follow Global"
+msgstr "Genel ayarı izle"
+
+#: models.py:42
+msgid "Exclude"
+msgstr "Hariç tut"
+
+#: models.py:60
+msgid "Skipped"
+msgstr "Atlandı"
+
+#: models.py:61
+msgid "IP was skipped during scan (e.g. reserved status)"
+msgstr "IP tarama sırasında atlandı (ör. ayrılmış durumu)"
+
+#: models.py:66 reports.py:132 tables.py:40
+#: templates/netbox_ping/inc/ipaddress_ping_panel.html:47
+#: templates/netbox_ping/ipaddress_ping_tab.html:90
+#: templates/netbox_ping/pingresult.html:59
+msgid "Last Seen"
+msgstr "Son görülme"
+
+#: models.py:67
+msgid "Last time this IP responded to ping"
+msgstr "Bu IP'nin ping'e en son yanıt verdiği zaman"
+
+#: models.py:72 tables.py:31 tables.py:118
+msgid "RTT (ms)"
+msgstr "RTT (ms)"
+
+#: models.py:78 reports.py:128 tables.py:34 tables.py:121
+#: templates/netbox_ping/inc/ipaddress_ping_panel.html:43
+#: templates/netbox_ping/ipaddress_ping_tab.html:86
+#: templates/netbox_ping/pinghistory.html:42
+#: templates/netbox_ping/pingresult.html:55
+msgid "DNS Name"
+msgstr "DNS Adı"
+
+#: models.py:83 tables.py:43
+#: templates/netbox_ping/inc/ipaddress_ping_panel.html:51
+#: templates/netbox_ping/ipaddress_ping_tab.html:94
+#: templates/netbox_ping/pingresult.html:63
+msgid "Last Checked"
+msgstr "Son denetim"
+
+#: models.py:87
+msgid "Consecutive Down Count"
+msgstr "Ardışık erişilemezlik sayısı"
+
+#: models.py:88
+msgid "Number of consecutive scans where this IP was unreachable"
+msgstr "Bu IP'nin erişilemediği ardışık tarama sayısı"
+
+#: models.py:93
+msgid "IP has been unreachable beyond the configured stale threshold"
+msgstr "IP, yapılandırılan eskime eşiğinden uzun süredir erişilemiyor"
+
+#: models.py:98
+msgid "IP was recently auto-discovered"
+msgstr "IP yakın zamanda otomatik olarak keşfedildi"
+
+#: models.py:103
+msgid "Discovered At"
+msgstr "Keşfedilme zamanı"
+
+#: models.py:104
+msgid "When this IP was first auto-discovered"
+msgstr "Bu IP'nin ilk kez otomatik olarak keşfedildiği zaman"
+
+#: models.py:109
+msgid "Uptime Reset At"
+msgstr "Çalışma süresi sıfırlama zamanı"
+
+#: models.py:111
+msgid ""
+"When uptime statistics were last reset. Ping history before this timestamp "
+"is preserved but excluded from uptime calculations. Used when an IP is "
+"reassigned."
+msgstr ""
+"Çalışma süresi istatistiklerinin en son sıfırlandığı zaman. Bu zamandan "
+"önceki ping geçmişi korunur ancak çalışma süresi hesaplarına katılmaz. IP "
+"yeniden atandığında kullanılır."
+
+#: models.py:119 templates/netbox_ping/pingresult.html:17
+msgid "Ping Result"
+msgstr "Ping Sonucu"
+
+#: models.py:120 navigation.py:10 templates/netbox_ping/pingresult.html:8
+msgid "Ping Results"
+msgstr "Ping Sonuçları"
+
+#: models.py:254 tables.py:152
+#: templates/netbox_ping/inc/prefix_scan_panel.html:29
+#: templates/netbox_ping/prefix_ping_tab.html:114
+#: templates/netbox_ping/settings.html:442
+#: templates/netbox_ping/subnetscanresult.html:69
+msgid "Last Scanned"
+msgstr "Son tarama"
+
+#: models.py:259 tables.py:153
+#: templates/netbox_ping/inc/prefix_scan_panel.html:43
+#: templates/netbox_ping/prefix_ping_tab.html:139
+#: templates/netbox_ping/settings.html:443
+#: templates/netbox_ping/subnetscanresult.html:73
+msgid "Last Discovered"
+msgstr "Son keşif"
+
+#: models.py:264
+msgid "Next Scan At"
+msgstr "Sonraki tarama zamanı"
+
+#: models.py:265
+msgid "When this prefix is next scheduled to be auto-scanned"
+msgstr "Bu önek için bir sonraki otomatik taramanın planlandığı zaman"
+
+#: models.py:270
+msgid "Next Discover At"
+msgstr "Sonraki keşif zamanı"
+
+#: models.py:271
+msgid "When this prefix is next scheduled to be auto-discovered"
+msgstr "Bu önek için bir sonraki otomatik keşfin planlandığı zaman"
+
+#: models.py:276
+msgid "Scan Job ID"
+msgstr "Tarama işi ID'si"
+
+#: models.py:277
+msgid "PK of the currently scheduled PrefixScanJob (used for deduplication)"
+msgstr ""
+"Planlanmış geçerli PrefixScanJob işinin PK değeri (yinelenmeyi önlemek için)"
+
+#: models.py:282
+msgid "Discover Job ID"
+msgstr "Keşif işi ID'si"
+
+#: models.py:283
+msgid ""
+"PK of the currently scheduled PrefixDiscoverJob (used for deduplication)"
+msgstr ""
+"Planlanmış geçerli PrefixDiscoverJob işinin PK değeri (yinelenmeyi önlemek "
+"için)"
+
+#: models.py:288
+msgid "Subnet Scan Result"
+msgstr "Alt Ağ Tarama Sonucu"
+
+#: models.py:289
+msgid "Subnet Scan Results"
+msgstr "Alt Ağ Tarama Sonuçları"
+
+#: models.py:319 models.py:320 navigation.py:15
+#: templates/netbox_ping/ipaddress_ping_tab.html:166
+#: templates/netbox_ping/pinghistory.html:8
+msgid "Ping History"
+msgstr "Ping Geçmişi"
+
+#: models.py:350 models.py:351
+#: templates/netbox_ping/ipaddress_ping_tab.html:173
+msgid "DNS History"
+msgstr "DNS Geçmişi"
+
+#: models.py:381 reports.py:245
+msgid "Reset By"
+msgstr "Sıfırlayan"
+
+#: models.py:383 templates/netbox_ping/ipaddress_ping_tab.html:203
+msgid "Reset At"
+msgstr "Sıfırlama zamanı"
+
+#: models.py:385 reports.py:246
+#: templates/netbox_ping/ipaddress_ping_tab.html:205
+#: templates/netbox_ping/ipaddress_ping_tab.html:276
+msgid "Reason"
+msgstr "Gerekçe"
+
+#: models.py:386
+msgid "Required — explains why the reset was performed (audit trail)"
+msgstr "Zorunlu — sıfırlamanın neden yapıldığını açıklar (denetim izi)"
+
+#: models.py:391
+msgid "Previous Reset"
+msgstr "Önceki sıfırlama"
+
+#: models.py:392
+msgid "The uptime_reset_at value that was replaced (may be null)"
+msgstr "Yerine yenisi yazılan uptime_reset_at değeri (boş olabilir)"
+
+#: models.py:396
+msgid "Ping Count At Reset"
+msgstr "Sıfırlama anındaki ping sayısı"
+
+#: models.py:397
+msgid "Number of PingHistory records for this IP at reset time"
+msgstr "Sıfırlama anında bu IP'ye ait PingHistory kaydı sayısı"
+
+#: models.py:406
+msgid "Uptime Reset"
+msgstr "Çalışma Süresi Sıfırlama"
+
+#: models.py:407
+msgid "Uptime Resets"
+msgstr "Çalışma Süresi Sıfırlamaları"
+
+#: models.py:444
+msgid "Scan Event"
+msgstr "Tarama Olayı"
+
+#: models.py:445
+msgid "Scan Events"
+msgstr "Tarama Olayları"
+
+#: models.py:463
+msgid "Absolute path to private key on the NetBox host"
+msgstr "NetBox sunucusundaki özel anahtarın mutlak yolu"
+
+#: models.py:468
+msgid "Leave blank to skip host key checking"
+msgstr "Ana makine anahtarı denetimini atlamak için boş bırakın"
+
+#: models.py:488
+msgid "Primary DNS Server"
+msgstr "Birincil DNS sunucusu"
+
+#: models.py:492
+msgid "Secondary DNS Server"
+msgstr "İkincil DNS sunucusu"
+
+#: models.py:496
+msgid "Tertiary DNS Server"
+msgstr "Üçüncül DNS sunucusu"
+
+#: models.py:500
+msgid "Perform DNS Lookups"
+msgstr "DNS sorgusu yap"
+
+#: models.py:506
+msgid "Enable Auto-Scan"
+msgstr "Otomatik taramayı etkinleştir"
+
+#: models.py:507
+msgid "Automatically ping existing IPs in prefixes on a schedule"
+msgstr "Öneklerdeki mevcut IP'lere zamanlanmış olarak otomatik ping gönder"
+
+#: models.py:512
+msgid "Auto-Scan Interval"
+msgstr "Otomatik tarama aralığı"
+
+#: models.py:516
+msgid "Enable Auto-Discover"
+msgstr "Otomatik keşfi etkinleştir"
+
+#: models.py:517
+msgid "Automatically discover new IPs in prefixes on a schedule"
+msgstr "Öneklerdeki yeni IP'leri zamanlanmış olarak otomatik keşfet"
+
+#: models.py:522
+msgid "Auto-Discover Interval"
+msgstr "Otomatik keşif aralığı"
+
+#: models.py:526
+msgid "Minimum Prefix Length"
+msgstr "En küçük önek uzunluğu"
+
+#: models.py:527
+msgid ""
+"Only auto-scan prefixes with this length or longer (e.g. 24 = /24 and "
+"smaller subnets)"
+msgstr ""
+"Yalnızca bu uzunlukta veya daha uzun önekleri otomatik tara (ör. 24 = /24 ve "
+"daha küçük alt ağlar)"
+
+#: models.py:531
+msgid "Max Ping History Records"
+msgstr "En fazla ping geçmişi kaydı"
+
+#: models.py:532
+msgid "Maximum number of ping history records to keep (0 = unlimited)"
+msgstr "Saklanacak en fazla ping geçmişi kaydı sayısı (0 = sınırsız)"
+
+#: models.py:536
+msgid "Concurrent Pings"
+msgstr "Eşzamanlı ping sayısı"
+
+#: models.py:537
+msgid ""
+"Number of simultaneous ping threads per scan job (increase if you raised "
+"LimitNOFILE for netbox-rq)"
+msgstr ""
+"Her tarama işi için eşzamanlı ping iş parçacığı sayısı (netbox-rq için "
+"LimitNOFILE değerini yükselttiyseniz artırın)"
+
+#: models.py:541
+msgid "Ping Timeout (seconds)"
+msgstr "Ping zaman aşımı (saniye)"
+
+#: models.py:542
+msgid ""
+"How long to wait for a ping response before marking as down (e.g. 0.5 for "
+"LAN, 1.0 for WAN)"
+msgstr ""
+"Erişilemez olarak işaretlemeden önce ping yanıtı için beklenecek süre (ör. "
+"LAN için 0.5, WAN için 1.0)"
+
+#: models.py:546 reports.py:247
+#: templates/netbox_ping/ipaddress_ping_tab.html:206
+msgid "Ping Count"
+msgstr "Ping sayısı"
+
+#: models.py:547
+msgid ""
+"Number of ICMP packets per host. Higher values reduce false \"down\" results "
+"on busy networks (default: 2)"
+msgstr ""
+"Ana makine başına ICMP paketi sayısı. Yüksek değerler yoğun ağlarda hatalı "
+"\"erişilemez\" sonuçlarını azaltır (varsayılan: 2)"
+
+#: models.py:551
+msgid "Skip Reserved IPs"
+msgstr "Ayrılmış IP'leri atla"
+
+#: models.py:552
+msgid ""
+"Skip pinging IPs with \"reserved\" status during scans (they will show as "
+"Skipped)"
+msgstr ""
+"Taramalarda durumu \"ayrılmış\" olan IP'lere ping gönderme (Atlandı olarak "
+"gösterilirler)"
+
+#: models.py:558
+msgid "Sync DNS to NetBox"
+msgstr "DNS'i NetBox ile eşitle"
+
+#: models.py:559
+msgid "Write resolved DNS names back to the built-in IPAddress dns_name field"
+msgstr "Çözümlenen DNS adlarını yerleşik IPAddress dns_name alanına geri yaz"
+
+#: models.py:563
+msgid "Clear DNS on Missing"
+msgstr "Kayıt yoksa DNS adını temizle"
+
+#: models.py:564
+msgid "Clear IPAddress dns_name when reverse DNS returns empty"
+msgstr "Ters DNS boş döndüğünde IPAddress dns_name alanını temizle"
+
+#: models.py:568
+msgid "Preserve DNS if Alive"
+msgstr "Erişilebiliyorsa DNS adını koru"
+
+#: models.py:569
+msgid ""
+"Keep existing DNS name if host is alive but DNS lookup fails (overrides "
+"clear)"
+msgstr ""
+"Ana makine erişilebilir ancak DNS sorgusu başarısızsa mevcut DNS adını koru "
+"(temizlemeye göre önceliklidir)"
+
+#: models.py:575
+msgid "Enable Email Notifications"
+msgstr "E-posta bildirimlerini etkinleştir"
+
+#: models.py:576
+msgid "Send periodic digest emails summarizing scan results and changes"
+msgstr ""
+"Tarama sonuçlarını ve değişiklikleri özetleyen düzenli e-postalar gönder"
+
+#: models.py:581
+msgid "Email Recipients"
+msgstr "E-posta alıcıları"
+
+#: models.py:582
+msgid "Comma-separated email addresses to receive digest reports"
+msgstr "Özet raporlarını alacak e-posta adresleri (virgülle ayrılmış)"
+
+#: models.py:587
+msgid "Digest Interval"
+msgstr "Özet gönderim aralığı"
+
+#: models.py:588
+msgid "How often to send digest emails (0 = disabled)"
+msgstr "Özet e-postalarının ne sıklıkla gönderileceği (0 = devre dışı)"
+
+#: models.py:592
+msgid "Include Details"
+msgstr "Ayrıntıları ekle"
+
+#: models.py:593
+msgid "Include per-IP change tables in digest emails"
+msgstr "Özet e-postalarına IP bazında değişiklik tablolarını ekle"
+
+#: models.py:597
+msgid "Utilization Alert Threshold (%)"
+msgstr "Kullanım uyarı eşiği (%)"
+
+#: models.py:598
+msgid "Include prefixes at or above this utilization in digests (0 = disabled)"
+msgstr ""
+"Özetlere kullanım oranı bu değerde veya üzerinde olan önekleri ekle (0 = "
+"devre dışı)"
+
+#: models.py:602
+msgid "Send on Change Only"
+msgstr "Yalnızca değişiklik varsa gönder"
+
+#: models.py:603
+msgid "Skip sending digest if there are no events or high-utilization alerts"
+msgstr "Olay veya yüksek kullanım uyarısı yoksa özet gönderme"
+
+#: models.py:608
+msgid "Last Digest Sent"
+msgstr "Son özet gönderimi"
+
+#: models.py:613
+msgid "Next Digest At"
+msgstr "Sonraki özet zamanı"
+
+#: models.py:614
+msgid "When the next email digest is scheduled to be sent"
+msgstr "Bir sonraki özet e-postasının planlandığı zaman"
+
+#: models.py:621
+msgid "Digest Events Since"
+msgstr "Özete dahil edilen olayların başlangıcı"
+
+#: models.py:627
+msgid "Enable Stale Tagging"
+msgstr "Eskime etiketlemesini etkinleştir"
+
+#: models.py:628
+msgid ""
+"Mark IPs as stale when they have been unreachable beyond the configured "
+"thresholds"
+msgstr ""
+"Yapılandırılan eşiklerden uzun süre erişilemeyen IP'leri eskimiş olarak "
+"işaretle"
+
+#: models.py:632
+msgid "Scans Threshold"
+msgstr "Tarama eşiği"
+
+#: models.py:633
+msgid ""
+"Tag IP as stale after this many consecutive failed scans (0 = ignore scan "
+"count)"
+msgstr ""
+"Bu kadar ardışık başarısız taramadan sonra IP'yi eskimiş olarak işaretle (0 "
+"= tarama sayısını yok say)"
+
+#: models.py:637
+msgid "Days Threshold"
+msgstr "Gün eşiği"
+
+#: models.py:638
+msgid ""
+"Tag IP as stale after this many days since last seen online (0 = ignore days)"
+msgstr ""
+"Son çevrimiçi görülmeden bu kadar gün sonra IP'yi eskimiş olarak işaretle (0 "
+"= gün sayısını yok say)"
+
+#: models.py:642
+msgid "Enable Auto-Remove"
+msgstr "Otomatik kaldırmayı etkinleştir"
+
+#: models.py:643
+msgid ""
+"Automatically delete IPs from NetBox when they have been offline beyond the "
+"remove threshold"
+msgstr ""
+"Kaldırma eşiğinden uzun süre çevrimdışı kalan IP'leri NetBox'tan otomatik "
+"olarak sil"
+
+#: models.py:647
+msgid "Remove After Days"
+msgstr "Kaldırma süresi (gün)"
+
+#: models.py:648
+msgid "Delete IP from NetBox after this many days since last seen online"
+msgstr "Son çevrimiçi görülmeden bu kadar gün sonra IP'yi NetBox'tan sil"
+
+#: models.py:654
+msgid "Enable SSH Jumphost"
+msgstr "SSH atlama sunucusunu etkinleştir"
+
+#: models.py:655
+msgid "Route pings through an SSH jumphost instead of pinging directly"
+msgstr ""
+"Doğrudan ping yerine ping'leri bir SSH atlama sunucusu üzerinden yönlendir"
+
+#: models.py:663
+msgid "Default Jumphost"
+msgstr "Varsayılan atlama sunucusu"
+
+#: models.py:667
+msgid "Fallback to Local"
+msgstr "Yerel ping'e geri dön"
+
+#: models.py:668
+msgid "Fall back to local ping if SSH connection fails"
+msgstr "SSH bağlantısı başarısız olursa yerel ping'e geri dön"
+
+#: models.py:674
+msgid "New IP Badge Duration (days)"
+msgstr "Yeni IP rozeti süresi (gün)"
+
+#: models.py:675
+msgid ""
+"Show \"New\" badge on auto-discovered IPs for this many days (0 = disabled)"
+msgstr ""
+"Otomatik keşfedilen IP'lerde \"Yeni\" rozetinin gösterileceği gün sayısı (0 "
+"= devre dışı)"
+
+#: models.py:683
+msgid "SLA Excellent Threshold (%)"
+msgstr "SLA mükemmel eşiği (%)"
+
+#: models.py:684
+msgid "Uptime % at or above this value is shown as green (default: 99.9)"
+msgstr ""
+"Bu değerde veya üzerindeki çalışma süresi yüzdesi yeşil gösterilir "
+"(varsayılan: 99.9)"
+
+#: models.py:688
+msgid "SLA Good Threshold (%)"
+msgstr "SLA iyi eşiği (%)"
+
+#: models.py:689
+msgid ""
+"Uptime % at or above this value (but below excellent) is shown as blue "
+"(default: 99.0)"
+msgstr ""
+"Bu değerde veya üzerindeki (ancak mükemmelin altındaki) çalışma süresi "
+"yüzdesi mavi gösterilir (varsayılan: 99.0)"
+
+#: models.py:693
+msgid "SLA Warning Threshold (%)"
+msgstr "SLA uyarı eşiği (%)"
+
+#: models.py:694
+msgid ""
+"Uptime % at or above this value (but below good) is shown as yellow; below "
+"this is red (default: 95.0)"
+msgstr ""
+"Bu değerde veya üzerindeki (ancak iyinin altındaki) çalışma süresi yüzdesi "
+"sarı, bunun altı kırmızı gösterilir (varsayılan: 95.0)"
+
+#: models.py:700
+msgid "Inherit VRF from Prefix on Discover"
+msgstr "Keşifte VRF'yi önekten devral"
+
+#: models.py:702
+msgid ""
+"When discovering IPs in a prefix that belongs to a VRF, create the new "
+"IPAddress objects in that same VRF instead of the global table. Prevents IP "
+"duplicates across VRFs."
+msgstr ""
+"Bir VRF'ye ait önekte IP keşfedilirken yeni IPAddress nesneleri genel tablo "
+"yerine aynı VRF içinde oluşturulur. VRF'ler arasında IP yinelenmesini önler."
+
+#: models.py:709 models.py:710
+msgid "Plugin Settings"
+msgstr "Eklenti Ayarları"
+
+#: models.py:747
+msgid "Force Local Ping"
+msgstr "Yerel ping'i zorla"
+
+#: models.py:748
+msgid "Force SSH Jumphost"
+msgstr "SSH atlama sunucusunu zorla"
+
+#: models.py:753
+msgid "Custom On"
+msgstr "Özel: açık"
+
+#: models.py:754
+msgid "Custom Off"
+msgstr "Özel: kapalı"
+
+#: models.py:781 templates/netbox_ping/prefix_ping_tab.html:39
+msgid "Scan Mode"
+msgstr "Tarama modu"
+
+#: models.py:786 templates/netbox_ping/prefix_ping_tab.html:54
+#: templates/netbox_ping/settings.html:437
+msgid "Scan Interval"
+msgstr "Tarama aralığı"
+
+#: models.py:792 templates/netbox_ping/prefix_ping_tab.html:58
+msgid "Discover Mode"
+msgstr "Keşif modu"
+
+#: models.py:797 templates/netbox_ping/prefix_ping_tab.html:73
+#: templates/netbox_ping/settings.html:439
+msgid "Discover Interval"
+msgstr "Keşif aralığı"
+
+#: models.py:803 templates/netbox_ping/prefix_ping_tab.html:77
+msgid "Stale Detection"
+msgstr "Eskime tespiti"
+
+#: models.py:804
+msgid ""
+"Follow global stale settings or exclude this prefix from stale tagging and "
+"auto-removal"
+msgstr ""
+"Genel eskime ayarlarını izleyin veya bu öneki eskime etiketlemesi ve "
+"otomatik kaldırmanın dışında tutun"
+
+#: models.py:810 templates/netbox_ping/prefix_ping_tab.html:92
+#: templates/netbox_ping/settings.html:441
+msgid "Ping Mode"
+msgstr "Ping modu"
+
+#: models.py:811
+msgid ""
+"Follow global jumphost setting, force local ping, or force a specific SSH "
+"jumphost"
+msgstr ""
+"Genel atlama sunucusu ayarını izleyin, yerel ping'i zorlayın veya belirli "
+"bir SSH atlama sunucusunu zorlayın"
+
+#: models.py:819
+msgid "Used when Ping Mode is Force SSH Jumphost"
+msgstr "Ping modu \"SSH atlama sunucusunu zorla\" olduğunda kullanılır"
+
+#: models.py:823
+msgid "Prefix Schedule"
+msgstr "Önek Zamanlaması"
+
+#: models.py:824
+msgid "Prefix Schedules"
+msgstr "Önek Zamanlamaları"
+
+#: navigation.py:7
+msgid "Results"
+msgstr "Sonuçlar"
+
+#: navigation.py:20 templates/netbox_ping/subnetscanresult.html:8
+msgid "Scan Results"
+msgstr "Tarama Sonuçları"
+
+#: navigation.py:24
+msgid "Reports"
+msgstr "Raporlar"
+
+#: navigation.py:27 templates/netbox_ping/audit_report.html:6
+msgid "Audit Reports"
+msgstr "Denetim Raporları"
+
+#: navigation.py:31
+msgid "Configuration"
+msgstr "Yapılandırma"
+
+#: navigation.py:34
+msgid "Settings"
+msgstr "Ayarlar"
+
+#: navigation.py:39 templates/netbox_ping/sshjumphost_list.html:5
+#: templates/netbox_ping/sshjumphost_list.html:9
+msgid "SSH Jumphosts"
+msgstr "SSH Atlama Sunucuları"
+
+#: reports.py:124
+msgid "SLA / Uptime Summary"
+msgstr "SLA / Çalışma Süresi Özeti"
+
+#: reports.py:125
+msgid "Per-IP uptime percentage over the date range."
+msgstr "Seçilen tarih aralığında IP bazında çalışma süresi yüzdesi."
+
+#: reports.py:127 reports.py:198 reports.py:244 tables.py:23 tables.py:107
+#: templates/netbox_ping/pinghistory.html:22
+#: templates/netbox_ping/pingresult.html:22
+msgid "IP Address"
+msgstr "IP Adresi"
+
+#: reports.py:129
+msgid "Up Pings"
+msgstr "Başarılı ping"
+
+#: reports.py:130
+msgid "Total Pings"
+msgstr "Toplam ping"
+
+#: reports.py:131
+msgid "Uptime %"
+msgstr "Çalışma süresi %"
+
+#: reports.py:133
+msgid "Resets in Range"
+msgstr "Aralıktaki sıfırlamalar"
+
+#: reports.py:193
+msgid "Incident Log"
+msgstr "Olay Günlüğü"
+
+#: reports.py:194
+msgid "State-change events (up/down/stale/discovered/DNS changed)."
+msgstr ""
+"Durum değişikliği olayları (erişilebilir/erişilemez/eskimiş/keşfedildi/DNS "
+"değişti)."
+
+#: reports.py:196 reports.py:292
+msgid "Timestamp"
+msgstr "Zaman damgası"
+
+#: reports.py:197
+msgid "Event"
+msgstr "Olay"
+
+#: reports.py:199 tables.py:144 templates/netbox_ping/settings.html:435
+#: templates/netbox_ping/subnetscanresult.html:22
+msgid "Prefix"
+msgstr "Önek"
+
+#: reports.py:200 reports.py:294
+msgid "Detail"
+msgstr "Ayrıntı"
+
+#: reports.py:240
+msgid "Uptime Reset Audit"
+msgstr "Çalışma Süresi Sıfırlama Denetimi"
+
+#: reports.py:241
+msgid "Every uptime reset with user, reason, and before/after snapshot."
+msgstr ""
+"Kullanıcı, gerekçe ve önceki/sonraki anlık görüntüsüyle tüm çalışma süresi "
+"sıfırlamaları."
+
+#: reports.py:243
+msgid "Reset Timestamp"
+msgstr "Sıfırlama zaman damgası"
+
+#: reports.py:248
+msgid "24h % (before)"
+msgstr "24 sa % (önce)"
+
+#: reports.py:249
+msgid "7d % (before)"
+msgstr "7 gün % (önce)"
+
+#: reports.py:250
+msgid "30d % (before)"
+msgstr "30 gün % (önce)"
+
+#: reports.py:251
+msgid "All-time % (before)"
+msgstr "Tüm zamanlar % (önce)"
+
+#: reports.py:288
+msgid "DNS Changes + Prefix Coverage"
+msgstr "DNS Değişiklikleri + Önek Kapsamı"
+
+#: reports.py:289
+msgid "DNS change log and per-prefix scan summary."
+msgstr "DNS değişiklik günlüğü ve önek bazında tarama özeti."
+
+#: reports.py:291
+msgid "Section"
+msgstr "Bölüm"
+
+#: reports.py:293
+msgid "Prefix / IP"
+msgstr "Önek / IP"
+
+#: reports.py:295
+msgid "Utilization %"
+msgstr "Kullanım %"
+
+#: reports.py:313
+msgid "DNS Change"
+msgstr "DNS değişikliği"
+
+#: reports.py:332
+msgid "Prefix Scan"
+msgstr "Önek taraması"
+
+#: tables.py:37
+msgid "Down Count"
+msgstr "Erişilemezlik sayısı"
+
+#: tables.py:47
+msgid "Uptime 24h"
+msgstr "Çalışma süresi 24 sa"
+
+#: tables.py:52
+msgid "Uptime 7d"
+msgstr "Çalışma süresi 7 gün"
+
+#: tables.py:57
+msgid "Uptime 30d"
+msgstr "Çalışma süresi 30 gün"
+
+#: tables.py:62
+msgid "Uptime All-time"
+msgstr "Çalışma süresi (tüm zamanlar)"
+
+#: tables.py:67
+msgid "History"
+msgstr "Geçmiş"
+
+#: tables.py:110 templates/netbox_ping/pinghistory.html:46
+msgid "Checked At"
+msgstr "Denetim zamanı"
+
+#: tables.py:146 templates/netbox_ping/subnetscanresult.html:28
+msgid "Total Hosts"
+msgstr "Toplam ana makine"
+
+#: tables.py:147 templates/netbox_ping/inc/prefix_scan_panel.html:11
+#: templates/netbox_ping/subnetscanresult.html:32
+msgid "Hosts Up"
+msgstr "Erişilebilir ana makine"
+
+#: tables.py:148 templates/netbox_ping/inc/prefix_scan_panel.html:15
+#: templates/netbox_ping/subnetscanresult.html:36
+msgid "Hosts Down"
+msgstr "Erişilemeyen ana makine"
+
+#: tables.py:149 templates/netbox_ping/subnetscanresult.html:53
+msgid "Hosts Skipped"
+msgstr "Atlanan ana makine"
+
+#: tables.py:150 templates/netbox_ping/subnetscanresult.html:47
+msgid "Hosts Stale"
+msgstr "Eskimiş ana makine"
+
+#: tables.py:151 templates/netbox_ping/inc/prefix_scan_panel.html:20
+#: templates/netbox_ping/subnetscanresult.html:41
+msgid "Hosts New"
+msgstr "Yeni ana makine"
+
+#: tables.py:154 templates/netbox_ping/inc/prefix_scan_panel.html:33
+#: templates/netbox_ping/prefix_ping_tab.html:124
+msgid "Next Scan"
+msgstr "Sonraki tarama"
+
+#: tables.py:155 templates/netbox_ping/inc/prefix_scan_panel.html:47
+#: templates/netbox_ping/prefix_ping_tab.html:149
+msgid "Next Discover"
+msgstr "Sonraki keşif"
+
+#: tables.py:176
+msgid "Changed At"
+msgstr "Değişiklik zamanı"
+
+#: tables.py:177
+msgid "Old DNS Name"
+msgstr "Eski DNS adı"
+
+#: tables.py:178
+msgid "New DNS Name"
+msgstr "Yeni DNS adı"
+
+#: tables.py:193 tables.py:204
+#: templates/netbox_ping/inc/ipaddress_ping_panel.html:4
+#: templates/netbox_ping/ipaddress_ping_tab.html:43 views.py:292 views.py:330
+msgid "Ping Status"
+msgstr "Ping Durumu"
+
+#: templates/netbox_ping/audit_report.html:20
+msgid "Export CSV"
+msgstr "CSV dışa aktar"
+
+#: templates/netbox_ping/audit_report.html:23
+msgid "Export PDF"
+msgstr "PDF dışa aktar"
+
+#: templates/netbox_ping/audit_report.html:32
+msgctxt "report tab"
+msgid "Results"
+msgstr "Sonuçlar"
+
+#: templates/netbox_ping/audit_report.html:37
+#: templates/netbox_ping/audit_report_print.html:180
+msgctxt "report tab"
+msgid "Filters"
+msgstr "Filtreler"
+
+#: templates/netbox_ping/audit_report.html:61
+#, python-format
+msgctxt "date range"
+msgid "From %(d)s"
+msgstr "Başlangıç: %(d)s"
+
+#: templates/netbox_ping/audit_report.html:62
+#, python-format
+msgctxt "date range"
+msgid "To %(d)s"
+msgstr "Bitiş: %(d)s"
+
+#: templates/netbox_ping/audit_report.html:63
+#: templates/netbox_ping/audit_report_print.html:182
+#, python-format
+msgid "IP: %(ip)s"
+msgstr "IP: %(ip)s"
+
+#: templates/netbox_ping/audit_report.html:64
+#: templates/netbox_ping/audit_report_print.html:184
+#, python-format
+msgid "Tenant: %(t)s"
+msgstr "Kiracı: %(t)s"
+
+#: templates/netbox_ping/audit_report.html:93
+msgid "No results for the selected filters."
+msgstr "Seçilen filtrelere uygun sonuç yok."
+
+#: templates/netbox_ping/audit_report.html:94
+msgid "Try expanding the date range or clearing filters."
+msgstr "Tarih aralığını genişletmeyi veya filtreleri temizlemeyi deneyin."
+
+#: templates/netbox_ping/audit_report.html:103
+#, python-format
+msgid "Showing %(counter)s result"
+msgid_plural "Showing %(counter)s results"
+msgstr[0] "%(counter)s sonuç gösteriliyor"
+msgstr[1] "%(counter)s sonuç gösteriliyor"
+
+#: templates/netbox_ping/audit_report.html:106
+#, python-format
+msgid "Window: %(a)s → %(b)s"
+msgstr "Dönem: %(a)s → %(b)s"
+
+#: templates/netbox_ping/audit_report.html:128
+msgid "Reset"
+msgstr "Sıfırla"
+
+#: templates/netbox_ping/audit_report.html:131
+msgid "Search"
+msgstr "Arama"
+
+#: templates/netbox_ping/audit_report_print.html:8
+#, python-format
+msgid "%(title)s — NetBox Ping NG Audit Report"
+msgstr "%(title)s — NetBox Ping NG Denetim Raporu"
+
+#: templates/netbox_ping/audit_report_print.html:121
+msgctxt "print footer"
+msgid "Page"
+msgstr "Sayfa"
+
+#: templates/netbox_ping/audit_report_print.html:150
+msgid "Print preview."
+msgstr "Baskı önizlemesi."
+
+#: templates/netbox_ping/audit_report_print.html:151
+msgid ""
+"Your browser's print dialog should have opened. If not, press <kbd>Ctrl</"
+"kbd>+<kbd>P</kbd> (or <kbd>Cmd</kbd>+<kbd>P</kbd>) and select <em>Save as "
+"PDF</em>."
+msgstr ""
+"Tarayıcınızın yazdırma penceresi açılmış olmalıdır. Açılmadıysa <kbd>Ctrl</"
+"kbd>+<kbd>P</kbd> (veya <kbd>Cmd</kbd>+<kbd>P</kbd>) tuşlarına basın ve "
+"<em>PDF olarak kaydet</em> seçeneğini belirleyin."
+
+#: templates/netbox_ping/audit_report_print.html:156
+msgid "NetBox Ping NG — Audit Report"
+msgstr "NetBox Ping NG — Denetim Raporu"
+
+#: templates/netbox_ping/audit_report_print.html:161
+msgid "Generated"
+msgstr "Oluşturulma"
+
+#: templates/netbox_ping/audit_report_print.html:176
+msgid "Result Count"
+msgstr "Sonuç sayısı"
+
+#: templates/netbox_ping/audit_report_print.html:183
+#, python-format
+msgid "Site: %(s)s"
+msgstr "Lokasyon: %(s)s"
+
+#: templates/netbox_ping/audit_report_print.html:185
+msgctxt "no filters"
+msgid "None"
+msgstr "Yok"
+
+#: templates/netbox_ping/audit_report_print.html:207
+msgid "No data in the selected date range."
+msgstr "Seçilen tarih aralığında veri yok."
+
+#: templates/netbox_ping/audit_report_print.html:214
+msgid "Confidential — generated by the NetBox Ping NG plugin."
+msgstr "Gizli — NetBox Ping NG eklentisi tarafından oluşturuldu."
+
+#: templates/netbox_ping/audit_report_print.html:215
+msgid "Audit trail preserved — original records remain in source of truth."
+msgstr "Denetim izi korunur — özgün kayıtlar asıl veri kaynağında kalır."
+
+#: templates/netbox_ping/inc/col_history_button.html:3
+msgid "View history"
+msgstr "Geçmişi görüntüle"
+
+#: templates/netbox_ping/inc/col_ip_ping_status.html:4
+#: templates/netbox_ping/inc/col_pingresult_status.html:3
+#: templates/netbox_ping/inc/ipaddress_ping_panel.html:14
+#: templates/netbox_ping/ipaddress_ping_tab.html:51
+#: templates/netbox_ping/pingresult.html:31
+#: templates/netbox_ping/pingresult_list.html:28
+msgctxt "ping status"
+msgid "Skipped"
+msgstr "Atlandı"
+
+#: templates/netbox_ping/inc/col_ip_ping_status.html:8
+#: templates/netbox_ping/inc/col_pinghistory_status.html:3
+#: templates/netbox_ping/inc/col_pingresult_status.html:7
+#: templates/netbox_ping/inc/ipaddress_ping_panel.html:18
+#: templates/netbox_ping/ipaddress_ping_tab.html:55
+#: templates/netbox_ping/pinghistory.html:31
+#: templates/netbox_ping/pingresult.html:35
+#: templates/netbox_ping/pingresult_list.html:16
+msgctxt "ping status"
+msgid "Up"
+msgstr "Erişilebilir"
+
+#: templates/netbox_ping/inc/col_ip_ping_status.html:10
+#: templates/netbox_ping/inc/col_pinghistory_status.html:5
+#: templates/netbox_ping/inc/col_pingresult_status.html:9
+#: templates/netbox_ping/inc/ipaddress_ping_panel.html:20
+#: templates/netbox_ping/ipaddress_ping_tab.html:57
+#: templates/netbox_ping/pinghistory.html:33
+#: templates/netbox_ping/pingresult.html:37
+#: templates/netbox_ping/pingresult_list.html:20
+msgctxt "ping status"
+msgid "Down"
+msgstr "Erişilemez"
+
+#: templates/netbox_ping/inc/col_ip_ping_status.html:13
+#: templates/netbox_ping/inc/col_pingresult_status.html:12
+#: templates/netbox_ping/inc/ipaddress_ping_panel.html:23
+#: templates/netbox_ping/ipaddress_ping_tab.html:60
+#: templates/netbox_ping/pingresult.html:40
+#: templates/netbox_ping/pingresult_list.html:12
+msgctxt "ping status"
+msgid "New"
+msgstr "Yeni"
+
+#: templates/netbox_ping/inc/col_prefix_scan_status.html:4
+#, python-format
+msgctxt "scan summary"
+msgid "%(n)s/%(total)s up"
+msgstr "%(n)s/%(total)s erişilebilir"
+
+#: templates/netbox_ping/inc/col_prefix_scan_status.html:7
+#: templates/netbox_ping/prefix_ping_tab.html:169
+#, python-format
+msgctxt "scan summary"
+msgid "%(n)s new"
+msgstr "%(n)s yeni"
+
+#: templates/netbox_ping/inc/col_prefix_scan_status.html:10
+#: templates/netbox_ping/prefix_ping_tab.html:172
+#, python-format
+msgctxt "scan summary"
+msgid "%(n)s stale"
+msgstr "%(n)s eskimiş"
+
+#: templates/netbox_ping/inc/col_prefix_scan_status.html:13
+#: templates/netbox_ping/prefix_ping_tab.html:175
+#, python-format
+msgctxt "scan summary"
+msgid "%(n)s skipped"
+msgstr "%(n)s atlandı"
+
+#: templates/netbox_ping/inc/ip_ping_button.html:6
+#: templates/netbox_ping/ipaddress_ping_tab.html:12
+#: templates/netbox_ping/pingresult.html:79
+msgctxt "action"
+msgid "Ping Now"
+msgstr "Şimdi ping at"
+
+#: templates/netbox_ping/inc/ipaddress_ping_panel.html:8
+#: templates/netbox_ping/ipaddress_ping_tab.html:45
+#: templates/netbox_ping/pinghistory.html:19
+#: templates/netbox_ping/pingresult.html:19
+msgid "N/A"
+msgstr "Yok"
+
+#: templates/netbox_ping/inc/ipaddress_ping_panel.html:8
+#: templates/netbox_ping/inc/prefix_scan_panel.html:8
+#: templates/netbox_ping/ipaddress_ping_tab.html:45
+#: templates/netbox_ping/pingresult.html:19
+#: templates/netbox_ping/prefix_ping_tab.html:119
+#: templates/netbox_ping/prefix_ping_tab.html:144
+#: templates/netbox_ping/settings.html:482
+#: templates/netbox_ping/settings.html:486
+#: templates/netbox_ping/subnetscanresult.html:19
+msgctxt "last occurrence"
+msgid "Never"
+msgstr "Hiç"
+
+#: templates/netbox_ping/inc/ipaddress_ping_panel.html:28
+#: templates/netbox_ping/ipaddress_ping_tab.html:65
+msgid "Uptime"
+msgstr "Çalışma süresi"
+
+#: templates/netbox_ping/inc/ipaddress_ping_panel.html:32
+#: templates/netbox_ping/ipaddress_ping_tab.html:69
+#, python-format
+msgid "(%(up)s / %(total)s pings all-time)"
+msgstr "(tüm zamanlarda %(up)s / %(total)s ping)"
+
+#: templates/netbox_ping/inc/ipaddress_ping_panel.html:34
+#: templates/netbox_ping/ipaddress_ping_tab.html:71
+#: templates/netbox_ping/ipaddress_ping_tab.html:113
+#: templates/netbox_ping/ipaddress_ping_tab.html:123
+#: templates/netbox_ping/ipaddress_ping_tab.html:133
+#: templates/netbox_ping/ipaddress_ping_tab.html:143
+msgid "No data"
+msgstr "Veri yok"
+
+#: templates/netbox_ping/inc/ipaddress_ping_panel.html:39
+#: templates/netbox_ping/ipaddress_ping_tab.html:82
+#: templates/netbox_ping/pinghistory.html:38
+#: templates/netbox_ping/pingresult.html:51
+msgid "RTT"
+msgstr "RTT"
+
+#: templates/netbox_ping/inc/ipaddress_ping_panel.html:56
+msgid "No ping data available."
+msgstr "Ping verisi yok."
+
+#: templates/netbox_ping/inc/prefix_buttons.html:7
+#: templates/netbox_ping/subnetscanresult.html:89
+msgid "Ping Subnet"
+msgstr "Alt ağa ping at"
+
+#: templates/netbox_ping/inc/prefix_buttons.html:15
+#: templates/netbox_ping/subnetscanresult.html:98
+msgid "Discover IPs"
+msgstr "IP'leri keşfet"
+
+#: templates/netbox_ping/inc/prefix_list_buttons.html:8
+msgid "Ping Selected"
+msgstr "Seçilenlere ping at"
+
+#: templates/netbox_ping/inc/prefix_list_buttons.html:13
+msgid "Discover Selected"
+msgstr "Seçilenlerde keşif yap"
+
+#: templates/netbox_ping/inc/prefix_scan_panel.html:4
+msgid "Last Scan"
+msgstr "Son Tarama"
+
+#: templates/netbox_ping/inc/prefix_scan_panel.html:25
+msgctxt "host count"
+msgid "Total"
+msgstr "Toplam"
+
+#: templates/netbox_ping/inc/prefix_scan_panel.html:36
+#: templates/netbox_ping/inc/prefix_scan_panel.html:50
+#: templates/netbox_ping/prefix_ping_tab.html:130
+#: templates/netbox_ping/prefix_ping_tab.html:154
+#, python-format
+msgctxt "time until"
+msgid "in %(delta)s"
+msgstr "%(delta)s sonra"
+
+#: templates/netbox_ping/inc/prefix_scan_panel.html:58
+msgid "No scan data available."
+msgstr "Tarama verisi yok."
+
+#: templates/netbox_ping/ipaddress_ping_tab.html:18
+#: templates/netbox_ping/ipaddress_ping_tab.html:298
+msgid "Reset Uptime"
+msgstr "Çalışma süresini sıfırla"
+
+#: templates/netbox_ping/ipaddress_ping_tab.html:28
+msgctxt "user"
+msgid "unknown"
+msgstr "bilinmiyor"
+
+#: templates/netbox_ping/ipaddress_ping_tab.html:29
+msgid "Uptime was reset"
+msgstr "Çalışma süresi sıfırlandı"
+
+#: templates/netbox_ping/ipaddress_ping_tab.html:30
+#, python-format
+msgid ""
+"on %(when)s by <strong>%(who)s</strong>. Reason: <em>\"%(reason)s\"</em>"
+msgstr ""
+"Tarih: %(when)s, sıfırlayan: <strong>%(who)s</strong>. Gerekçe: "
+"<em>\"%(reason)s\"</em>"
+
+#: templates/netbox_ping/ipaddress_ping_tab.html:32
+msgid "All uptime percentages count from this point forward."
+msgstr "Tüm çalışma süresi yüzdeleri bu andan itibaren hesaplanır."
+
+#: templates/netbox_ping/ipaddress_ping_tab.html:33
+#, python-format
+msgid "%(counter)s historical ping record preserved."
+msgid_plural "%(counter)s historical ping records preserved."
+msgstr[0] "%(counter)s geçmiş ping kaydı korundu."
+msgstr[1] "%(counter)s geçmiş ping kaydı korundu."
+
+#: templates/netbox_ping/ipaddress_ping_tab.html:77
+#: templates/netbox_ping/pingresult.html:46
+msgid "Consecutive Down"
+msgstr "Üst üste erişilemez"
+
+#: templates/netbox_ping/ipaddress_ping_tab.html:78
+#: templates/netbox_ping/pingresult.html:47
+#, python-format
+msgctxt "consecutive down"
+msgid "%(counter)s scan"
+msgid_plural "%(counter)s scans"
+msgstr[0] "%(counter)s tarama"
+msgstr[1] "%(counter)s tarama"
+
+#: templates/netbox_ping/ipaddress_ping_tab.html:103
+msgid "Uptime / SLA"
+msgstr "Çalışma süresi / SLA"
+
+#: templates/netbox_ping/ipaddress_ping_tab.html:107
+msgid "Last 24h"
+msgstr "Son 24 sa"
+
+#: templates/netbox_ping/ipaddress_ping_tab.html:117
+msgid "Last 7d"
+msgstr "Son 7 gün"
+
+#: templates/netbox_ping/ipaddress_ping_tab.html:127
+msgid "Last 30d"
+msgstr "Son 30 gün"
+
+#: templates/netbox_ping/ipaddress_ping_tab.html:137
+msgid "All time"
+msgstr "Tüm zamanlar"
+
+#: templates/netbox_ping/ipaddress_ping_tab.html:153
+msgid "No ping data yet. Click <strong>Ping Now</strong> to check this IP."
+msgstr ""
+"Henüz ping verisi yok. Bu IP'yi denetlemek için <strong>Şimdi ping at</"
+"strong> düğmesine tıklayın."
+
+#: templates/netbox_ping/ipaddress_ping_tab.html:180
+msgid "Reset Audit Log"
+msgstr "Sıfırlama Denetim Günlüğü"
+
+#: templates/netbox_ping/ipaddress_ping_tab.html:204
+msgctxt "performed by"
+msgid "By"
+msgstr "Sıfırlayan"
+
+#: templates/netbox_ping/ipaddress_ping_tab.html:207
+#, python-format
+msgid "24h %%"
+msgstr "24 sa %%"
+
+#: templates/netbox_ping/ipaddress_ping_tab.html:208
+#, python-format
+msgid "7d %%"
+msgstr "7 gün %%"
+
+#: templates/netbox_ping/ipaddress_ping_tab.html:209
+#, python-format
+msgid "30d %%"
+msgstr "30 gün %%"
+
+#: templates/netbox_ping/ipaddress_ping_tab.html:210
+#, python-format
+msgid "All-time %%"
+msgstr "Tüm zamanlar %%"
+
+#: templates/netbox_ping/ipaddress_ping_tab.html:245
+msgid "Reset Uptime Statistics"
+msgstr "Çalışma Süresi İstatistiklerini Sıfırla"
+
+#: templates/netbox_ping/ipaddress_ping_tab.html:247
+msgid "Close"
+msgstr "Kapat"
+
+#: templates/netbox_ping/ipaddress_ping_tab.html:251
+msgid "What this does:"
+msgstr "Bu işlem ne yapar:"
+
+#: templates/netbox_ping/ipaddress_ping_tab.html:253
+msgid "Sets a new <strong>uptime calculation start point</strong> to now"
+msgstr ""
+"Yeni bir <strong>çalışma süresi hesaplama başlangıcı</strong> olarak şu anı "
+"belirler"
+
+#: templates/netbox_ping/ipaddress_ping_tab.html:254
+msgid ""
+"All uptime percentages (24h, 7d, 30d, all-time) will count from this moment "
+"forward"
+msgstr ""
+"Tüm çalışma süresi yüzdeleri (24 sa, 7 gün, 30 gün, tüm zamanlar) bu andan "
+"itibaren hesaplanır"
+
+#: templates/netbox_ping/ipaddress_ping_tab.html:255
+msgid "The <code>consecutive_down_count</code> counter is reset to 0"
+msgstr "<code>consecutive_down_count</code> sayacı 0'a sıfırlanır"
+
+#: templates/netbox_ping/ipaddress_ping_tab.html:260
+msgid "What is preserved (audit integrity):"
+msgstr "Korunanlar (denetim bütünlüğü):"
+
+#: templates/netbox_ping/ipaddress_ping_tab.html:262
+msgid "<strong>All PingHistory records remain</strong> — nothing is deleted"
+msgstr "<strong>Tüm PingHistory kayıtları kalır</strong> — hiçbir şey silinmez"
+
+#: templates/netbox_ping/ipaddress_ping_tab.html:263
+msgid "This reset action is logged with your username, timestamp, and reason"
+msgstr ""
+"Bu sıfırlama işlemi kullanıcı adınız, zaman damgası ve gerekçeyle kaydedilir"
+
+#: templates/netbox_ping/ipaddress_ping_tab.html:264
+msgid "Previous uptime values are snapshotted for the audit trail"
+msgstr ""
+"Önceki çalışma süresi değerlerinin denetim izi için anlık görüntüsü alınır"
+
+#: templates/netbox_ping/ipaddress_ping_tab.html:265
+msgid "NetBox's change log also captures this change independently"
+msgstr "NetBox değişiklik günlüğü de bu değişikliği bağımsız olarak kaydeder"
+
+#: templates/netbox_ping/ipaddress_ping_tab.html:270
+msgid "When to use this:"
+msgstr "Ne zaman kullanılır:"
+
+#: templates/netbox_ping/ipaddress_ping_tab.html:271
+msgid ""
+"An IP address has been reassigned to a different device (e.g. old VM "
+"decommissioned, new device took over the IP). Resetting avoids polluting SLA "
+"reports with downtime from the previous owner."
+msgstr ""
+"Bir IP adresi farklı bir cihaza yeniden atanmıştır (ör. eski sanal makine "
+"hizmetten çıkarılmış, IP'yi yeni cihaz devralmıştır). Sıfırlama, önceki "
+"sahibinin kesinti süresinin SLA raporlarına yansımasını önler."
+
+#: templates/netbox_ping/ipaddress_ping_tab.html:277
+msgid "(required for audit compliance, minimum 5 characters)"
+msgstr "(denetim uyumluluğu için zorunlu, en az 5 karakter)"
+
+#: templates/netbox_ping/ipaddress_ping_tab.html:286
+msgid ""
+"e.g. IP 10.0.0.5 reassigned from old-vm-01 (decommissioned) to new-vm-42"
+msgstr ""
+"ör. 10.0.0.5 IP'si old-vm-01 (hizmet dışı) üzerinden new-vm-42 üzerine atandı"
+
+#: templates/netbox_ping/ipaddress_ping_tab.html:292
+msgid ""
+"This reset will be visible in the <strong>Reset Audit Log</strong> tab "
+"below, accessible via the REST API at <code>/api/plugins/netbox-ping/uptime-"
+"resets/</code>, and in NetBox's change log for this IP address."
+msgstr ""
+"Bu sıfırlama aşağıdaki <strong>Sıfırlama Denetim Günlüğü</strong> "
+"sekmesinde, <code>/api/plugins/netbox-ping/uptime-resets/</code> adresindeki "
+"REST API'de ve bu IP adresinin NetBox değişiklik günlüğünde görünür."
+
+#: templates/netbox_ping/ipaddress_ping_tab.html:296
+#: templates/netbox_ping/sshjumphost_confirm_delete.html:38
+#: templates/netbox_ping/sshjumphost_edit.html:32
+msgid "Cancel"
+msgstr "İptal"
+
+#: templates/netbox_ping/pinghistory.html:17
+msgid "Ping History Record"
+msgstr "Ping Geçmişi Kaydı"
+
+#: templates/netbox_ping/pingresult.html:72
+#: templates/netbox_ping/subnetscanresult.html:82
+msgid "Actions"
+msgstr "Eylemler"
+
+#: templates/netbox_ping/pingresult.html:83
+msgid "You do not have permission to run pings."
+msgstr "Ping çalıştırma yetkiniz yok."
+
+#: templates/netbox_ping/pingresult_list.html:5
+msgid "Quick filters"
+msgstr "Hızlı filtreler"
+
+#: templates/netbox_ping/pingresult_list.html:8
+msgctxt "quick filter"
+msgid "All"
+msgstr "Tümü"
+
+#: templates/netbox_ping/prefix_ping_tab.html:13
+msgid "Ping All IPs"
+msgstr "Tüm IP'lere ping at"
+
+#: templates/netbox_ping/prefix_ping_tab.html:21
+#: templates/netbox_ping/settings.html:72
+msgid "Discover New IPs"
+msgstr "Yeni IP'leri keşfet"
+
+#: templates/netbox_ping/prefix_ping_tab.html:25
+#, python-format
+msgid ""
+"Jobs run in the background — check <a href=\"%(jobs_url)s\">Jobs</a> for "
+"status"
+msgstr ""
+"İşler arka planda çalışır — durum için <a href=\"%(jobs_url)s\">İşler</a> "
+"sayfasına bakın"
+
+#: templates/netbox_ping/prefix_ping_tab.html:32
+msgid "Auto-Scan Schedule"
+msgstr "Otomatik Tarama Zamanlaması"
+
+#: templates/netbox_ping/prefix_ping_tab.html:45
+#: templates/netbox_ping/prefix_ping_tab.html:64
+#, python-format
+msgid "Global: <span class=\"badge text-bg-success\">On</span> — %(interval)s"
+msgstr ""
+"Genel: <span class=\"badge text-bg-success\">Açık</span> — %(interval)s"
+
+#: templates/netbox_ping/prefix_ping_tab.html:47
+#: templates/netbox_ping/prefix_ping_tab.html:66
+#: templates/netbox_ping/prefix_ping_tab.html:85
+msgid "Global: <span class=\"badge text-bg-secondary\">Off</span>"
+msgstr "Genel: <span class=\"badge text-bg-secondary\">Kapalı</span>"
+
+#: templates/netbox_ping/prefix_ping_tab.html:83
+msgid "Global: <span class=\"badge text-bg-success\">On</span>"
+msgstr "Genel: <span class=\"badge text-bg-success\">Açık</span>"
+
+#: templates/netbox_ping/prefix_ping_tab.html:98
+msgid "Global: <span class=\"badge text-bg-success\">SSH On</span>"
+msgstr "Genel: <span class=\"badge text-bg-success\">SSH açık</span>"
+
+#: templates/netbox_ping/prefix_ping_tab.html:103
+msgid "Global: <span class=\"badge text-bg-secondary\">Local</span>"
+msgstr "Genel: <span class=\"badge text-bg-secondary\">Yerel</span>"
+
+#: templates/netbox_ping/prefix_ping_tab.html:110
+msgid "Custom Jumphost"
+msgstr "Özel atlama sunucusu"
+
+#: templates/netbox_ping/prefix_ping_tab.html:117
+#: templates/netbox_ping/prefix_ping_tab.html:142
+#: templates/netbox_ping/settings.html:481
+#: templates/netbox_ping/settings.html:485
+#, python-format
+msgctxt "elapsed time"
+msgid "%(age)s ago"
+msgstr "%(age)s önce"
+
+#: templates/netbox_ping/prefix_ping_tab.html:134
+#: templates/netbox_ping/prefix_ping_tab.html:158
+msgid "Not scheduled"
+msgstr "Zamanlanmadı"
+
+#: templates/netbox_ping/prefix_ping_tab.html:164
+#: templates/netbox_ping/subnetscanresult.html:17
+msgid "Scan Summary"
+msgstr "Tarama Özeti"
+
+#: templates/netbox_ping/prefix_ping_tab.html:166
+#, python-format
+msgctxt "scan summary"
+msgid "%(n)s up"
+msgstr "%(n)s erişilebilir"
+
+#: templates/netbox_ping/prefix_ping_tab.html:167
+#, python-format
+msgctxt "scan summary"
+msgid "%(n)s down"
+msgstr "%(n)s erişilemez"
+
+#: templates/netbox_ping/prefix_ping_tab.html:177
+#, python-format
+msgctxt "scan summary"
+msgid "/ %(n)s total"
+msgstr "/ toplam %(n)s"
+
+#: templates/netbox_ping/prefix_ping_tab.html:185
+msgid "Save Schedule"
+msgstr "Zamanlamayı kaydet"
+
+#: templates/netbox_ping/prefix_ping_tab.html:255
+msgid "No ping results yet."
+msgstr "Henüz ping sonucu yok."
+
+#: templates/netbox_ping/prefix_ping_tab.html:255
+msgid "Click <strong>Ping All IPs</strong> to scan existing IPs."
+msgstr ""
+"Mevcut IP'leri taramak için <strong>Tüm IP'lere ping at</strong> düğmesine "
+"tıklayın."
+
+#: templates/netbox_ping/prefix_ping_tab.html:256
+msgid "Click <strong>Discover New IPs</strong> to find new hosts."
+msgstr ""
+"Yeni ana makineler bulmak için <strong>Yeni IP'leri keşfet</strong> "
+"düğmesine tıklayın."
+
+#: templates/netbox_ping/settings.html:5
+msgid "NetBox Ping NG — Settings"
+msgstr "NetBox Ping NG — Ayarlar"
+
+#: templates/netbox_ping/settings.html:9
+msgid "NetBox Ping NG Settings"
+msgstr "NetBox Ping NG Ayarları"
+
+#: templates/netbox_ping/settings.html:12
+#: templates/netbox_ping/settings.html:410
+msgid "Save Settings"
+msgstr "Ayarları kaydet"
+
+#: templates/netbox_ping/settings.html:24
+msgid "Site-wide defaults."
+msgstr "Site geneli varsayılanlar."
+
+#: templates/netbox_ping/settings.html:25
+msgid ""
+"These settings apply to all prefixes unless overridden. Scheduled scanning, "
+"stale detection, and ping routing can each be customised per-prefix from the "
+"prefix's <strong>Ping Status</strong> tab."
+msgstr ""
+"Bu ayarlar, geçersiz kılınmadıkça tüm öneklere uygulanır. Zamanlanmış "
+"tarama, eskime tespiti ve ping yönlendirmesi, her önekin <strong>Ping "
+"Durumu</strong> sekmesinden ayrı ayrı özelleştirilebilir."
+
+#: templates/netbox_ping/settings.html:33
+msgid "Housekeeping: enabled."
+msgstr "Veri bakımı: etkin."
+
+#: templates/netbox_ping/settings.html:34
+msgid ""
+"Ping history above the maximum and scan events older than 7 days are "
+"deleted, and \"New\" badges expire."
+msgstr ""
+"En yüksek sayıyı aşan ping geçmişi ve 7 günden eski tarama olayları silinir, "
+"\"Yeni\" rozetlerinin süresi dolar."
+
+#: templates/netbox_ping/settings.html:36
+msgid "Housekeeping: disabled."
+msgstr "Veri bakımı: devre dışı."
+
+#: templates/netbox_ping/settings.html:37
+msgid ""
+"Ping history and scan events are kept, the history maximum is not applied "
+"and \"New\" badges do not expire."
+msgstr ""
+"Ping geçmişi ve tarama olayları saklanır, geçmiş için en yüksek sayı "
+"uygulanmaz ve \"Yeni\" rozetlerinin süresi dolmaz."
+
+#: templates/netbox_ping/settings.html:39
+msgid ""
+"It is controlled by <code>housekeeping_enabled</code> in "
+"<code>PLUGINS_CONFIG</code> and does not affect automatic IP removal."
+msgstr ""
+"<code>PLUGINS_CONFIG</code> içindeki <code>housekeeping_enabled</code> ile "
+"yönetilir ve otomatik IP kaldırmayı etkilemez."
+
+#: templates/netbox_ping/settings.html:52
+msgid "Scheduled Scanning"
+msgstr "Zamanlanmış Tarama"
+
+#: templates/netbox_ping/settings.html:56
+msgid ""
+"Default schedule for all prefixes. Individual prefixes can override these "
+"intervals — or disable scanning entirely — from their <strong>Ping Status</"
+"strong> tab."
+msgstr ""
+"Tüm önekler için varsayılan zamanlama. Önekler bu aralıkları kendi "
+"<strong>Ping Durumu</strong> sekmelerinden geçersiz kılabilir veya taramayı "
+"tamamen devre dışı bırakabilir."
+
+#: templates/netbox_ping/settings.html:60
+msgid "Ping Existing IPs"
+msgstr "Mevcut IP'lere ping"
+
+#: templates/netbox_ping/settings.html:89
+msgid "Ping Performance"
+msgstr "Ping Performansı"
+
+#: templates/netbox_ping/settings.html:93
+msgid ""
+"Control concurrency, timeout, and what to do with reserved IPs. Raise "
+"concurrency if your system supports many open file handles."
+msgstr ""
+"Eşzamanlılığı, zaman aşımını ve ayrılmış IP'lerin nasıl ele alınacağını "
+"belirleyin. Sisteminiz çok sayıda açık dosya tanıtıcısını destekliyorsa "
+"eşzamanlılığı artırın."
+
+#: templates/netbox_ping/settings.html:112
+msgid "SSH Jumphost"
+msgstr "SSH Atlama Sunucusu"
+
+#: templates/netbox_ping/settings.html:119
+msgid "When enabled, all pings and scans run through the selected jumphost."
+msgstr ""
+"Etkinleştirildiğinde tüm ping ve taramalar seçilen atlama sunucusu üzerinden "
+"çalışır."
+
+#: templates/netbox_ping/settings.html:121
+msgid ""
+"Covers scheduled auto-scans, manual \"Ping All IPs\", \"Discover New IPs\", "
+"and single-IP pings. Useful when NetBox cannot reach monitored networks "
+"directly."
+msgstr ""
+"Zamanlanmış otomatik taramaları, elle başlatılan \"Tüm IP'lere ping at\" ve "
+"\"Yeni IP'leri keşfet\" işlemlerini ve tekil IP ping'lerini kapsar. NetBox "
+"izlenen ağlara doğrudan erişemediğinde kullanışlıdır."
+
+#: templates/netbox_ping/settings.html:124
+msgid ""
+"Per-prefix: set <strong>Ping Mode</strong> on a prefix's <strong>Ping "
+"Status</strong> tab to <em>Force Local</em> (skip jumphost for that prefix) "
+"or <em>Force SSH</em> (use a different jumphost for that prefix only)."
+msgstr ""
+"Önek bazında: tek bir öneki atlama sunucusundan muaf tutmak için o önekin "
+"<strong>Ping Durumu</strong> sekmesinde <strong>Ping modu</strong> alanını "
+"<em>Yerel ping'i zorla</em> olarak, yalnızca o önek için farklı bir atlama "
+"sunucusu kullanmak için <em>SSH atlama sunucusunu zorla</em> olarak "
+"ayarlayın."
+
+#: templates/netbox_ping/settings.html:144
+msgid "Configured Jumphosts"
+msgstr "Yapılandırılmış atlama sunucuları"
+
+#: templates/netbox_ping/settings.html:148
+#: templates/netbox_ping/sshjumphost_list.html:12
+msgid "Add Jumphost"
+msgstr "Atlama sunucusu ekle"
+
+#: templates/netbox_ping/settings.html:159
+msgctxt "table header"
+msgid "Host:Port"
+msgstr "Sunucu:Port"
+
+#: templates/netbox_ping/settings.html:186
+msgid "No jumphosts configured yet."
+msgstr "Henüz atlama sunucusu yapılandırılmadı."
+
+#: templates/netbox_ping/settings.html:190
+msgid "Add your first jumphost"
+msgstr "İlk atlama sunucunuzu ekleyin"
+
+#: templates/netbox_ping/settings.html:207
+msgid "DNS Servers"
+msgstr "DNS Sunucuları"
+
+#: templates/netbox_ping/settings.html:211
+msgid ""
+"Up to three resolvers for reverse DNS lookups. Leave blank to use the system "
+"resolver."
+msgstr ""
+"Ters DNS sorguları için en fazla üç çözümleyici. Sistem çözümleyicisini "
+"kullanmak için boş bırakın."
+
+#: templates/netbox_ping/settings.html:228
+msgid "DNS Sync to NetBox"
+msgstr "DNS'i NetBox ile Eşitleme"
+
+#: templates/netbox_ping/settings.html:232
+msgid ""
+"Write resolved DNS names back to the built-in <code>IPAddress.dns_name</"
+"code> field in NetBox."
+msgstr ""
+"Çözümlenen DNS adlarını NetBox'ın yerleşik <code>IPAddress.dns_name</code> "
+"alanına geri yazar."
+
+#: templates/netbox_ping/settings.html:251
+msgid "Stale IP Detection"
+msgstr "Eskimiş IP Tespiti"
+
+#: templates/netbox_ping/settings.html:255
+msgid ""
+"Tag IPs that have been unreachable for too long, and optionally delete them "
+"from NetBox. Use per-prefix <strong>Stale Detection</strong> mode to exclude "
+"critical prefixes."
+msgstr ""
+"Çok uzun süredir erişilemeyen IP'leri etiketleyin ve isteğe bağlı olarak "
+"NetBox'tan silin. Kritik önekleri hariç tutmak için önek bazındaki "
+"<strong>Eskime tespiti</strong> modunu kullanın."
+
+#: templates/netbox_ping/settings.html:260
+msgid "Stale Tagging"
+msgstr "Eskime Etiketlemesi"
+
+#: templates/netbox_ping/settings.html:273
+msgid "Auto-Remove"
+msgstr "Otomatik Kaldırma"
+
+#: templates/netbox_ping/settings.html:286
+msgid "Auto-remove permanently deletes IPs from NetBox."
+msgstr "Otomatik kaldırma, IP'leri NetBox'tan kalıcı olarak siler."
+
+#: templates/netbox_ping/settings.html:287
+msgid ""
+"Protect critical prefixes by setting their Stale Detection to <em>Exclude</"
+"em>."
+msgstr ""
+"Kritik önekleri, Eskime tespiti ayarını <em>Hariç tut</em> yaparak koruyun."
+
+#: templates/netbox_ping/settings.html:301
+msgid "New IP Badge"
+msgstr "Yeni IP Rozeti"
+
+#: templates/netbox_ping/settings.html:313
+msgid ""
+"Auto-discovered IPs display a <span class=\"badge text-bg-info\">New</span> "
+"badge for this many days. Set to <strong>0</strong> to disable."
+msgstr ""
+"Otomatik keşfedilen IP'lerde bu kadar gün boyunca <span class=\"badge text-"
+"bg-info\">Yeni</span> rozeti gösterilir. Devre dışı bırakmak için <strong>0</"
+"strong> girin."
+
+#: templates/netbox_ping/settings.html:322
+msgid "Email Notifications"
+msgstr "E-posta Bildirimleri"
+
+#: templates/netbox_ping/settings.html:348
+#, python-format
+msgid "Digests include events since %(since)s."
+msgstr "Özetler %(since)s tarihinden itibaren kaydedilen olayları içerir."
+
+#: templates/netbox_ping/settings.html:354
+#, python-format
+msgid "Last digest sent: %(age)s ago"
+msgstr "Son özet gönderimi: %(age)s önce"
+
+#: templates/netbox_ping/settings.html:363
+msgid "Send Test Email"
+msgstr "Sınama e-postası gönder"
+
+#: templates/netbox_ping/settings.html:366
+msgid "Send Digest Now"
+msgstr "Özeti şimdi gönder"
+
+#: templates/netbox_ping/settings.html:380
+msgid "SLA / Uptime Thresholds"
+msgstr "SLA / Çalışma Süresi Eşikleri"
+
+#: templates/netbox_ping/settings.html:384
+#, python-format
+msgid ""
+"Uptime percentage tiers used for the colored badges on Ping Result and IP "
+"detail pages. Defaults match common SLA targets (99.9%% / 99.0%% / 95.0%%) — "
+"adjust to match your organization's SLA contracts."
+msgstr ""
+"Ping Sonucu ve IP ayrıntı sayfalarındaki renkli rozetlerde kullanılan "
+"çalışma süresi yüzdesi kademeleri. Varsayılanlar yaygın SLA hedefleriyle "
+"(99.9%% / 99.0%% / 95.0%%) uyumludur; kurumunuzun SLA sözleşmelerine göre "
+"ayarlayın."
+
+#: templates/netbox_ping/settings.html:397
+msgid "Color scale:"
+msgstr "Renk ölçeği:"
+
+#: templates/netbox_ping/settings.html:398
+msgctxt "SLA tier"
+msgid "Excellent"
+msgstr "Mükemmel"
+
+#: templates/netbox_ping/settings.html:399
+msgctxt "SLA tier"
+msgid "Good"
+msgstr "İyi"
+
+#: templates/netbox_ping/settings.html:400
+#: templates/netbox_ping/settings.html:401
+msgctxt "SLA tier"
+msgid "Warning"
+msgstr "Uyarı"
+
+#: templates/netbox_ping/settings.html:426
+msgid "Per-Prefix Schedule Overrides"
+msgstr "Önek Bazında Zamanlama İstisnaları"
+
+#: templates/netbox_ping/settings.html:427
+msgid "Configure from a prefix's Ping Status tab"
+msgstr "Önekin Ping Durumu sekmesinden yapılandırın"
+
+#: templates/netbox_ping/settings.html:436
+msgctxt "schedule column"
+msgid "Scan"
+msgstr "Tarama"
+
+#: templates/netbox_ping/settings.html:438
+msgctxt "schedule column"
+msgid "Discover"
+msgstr "Keşif"
+
+#: templates/netbox_ping/settings.html:440
+msgctxt "schedule column"
+msgid "Stale"
+msgstr "Eskime"
+
+#: templates/netbox_ping/settings.html:454
+#: templates/netbox_ping/settings.html:463
+#: templates/netbox_ping/settings.html:472
+#: templates/netbox_ping/settings.html:476
+msgctxt "schedule mode"
+msgid "Global"
+msgstr "Genel"
+
+#: templates/netbox_ping/settings.html:455
+#: templates/netbox_ping/settings.html:464
+msgctxt "schedule state"
+msgid "On"
+msgstr "Açık"
+
+#: templates/netbox_ping/settings.html:456
+#: templates/netbox_ping/settings.html:465
+msgctxt "schedule state"
+msgid "Off"
+msgstr "Kapalı"
+
+#: templates/netbox_ping/settings.html:473
+msgctxt "stale detection"
+msgid "Excluded"
+msgstr "Hariç"
+
+#: templates/netbox_ping/settings.html:477
+msgctxt "ping mode"
+msgid "Local"
+msgstr "Yerel"
+
+#: templates/netbox_ping/settings.html:500
+msgid "No per-prefix overrides configured yet."
+msgstr "Henüz önek bazında istisna yapılandırılmadı."
+
+#: templates/netbox_ping/settings.html:501
+msgid "Set them up from a prefix's <strong>Ping Status</strong> tab."
+msgstr ""
+"İstisnaları önekin <strong>Ping Durumu</strong> sekmesinden tanımlayın."
+
+#: templates/netbox_ping/sshjumphost_confirm_delete.html:5
+#: templates/netbox_ping/sshjumphost_confirm_delete.html:8
+#, python-format
+msgid "Delete SSH Jumphost: %(name)s"
+msgstr "SSH atlama sunucusunu sil: %(name)s"
+
+#: templates/netbox_ping/sshjumphost_confirm_delete.html:16
+#, python-format
+msgid ""
+"Are you sure you want to delete the SSH Jumphost <strong>%(name)s</strong> "
+"(%(host)s:%(port)s)?"
+msgstr ""
+"<strong>%(name)s</strong> (%(host)s:%(port)s) SSH atlama sunucusunu silmek "
+"istediğinizden emin misiniz?"
+
+#: templates/netbox_ping/sshjumphost_confirm_delete.html:21
+msgid "Warning:"
+msgstr "Uyarı:"
+
+#: templates/netbox_ping/sshjumphost_confirm_delete.html:21
+msgid "This jumphost is currently in use:"
+msgstr "Bu atlama sunucusu şu anda kullanılıyor:"
+
+#: templates/netbox_ping/sshjumphost_confirm_delete.html:24
+msgid "It is set as the <strong>default jumphost</strong> in Plugin Settings."
+msgstr ""
+"Eklenti ayarlarında <strong>varsayılan atlama sunucusu</strong> olarak "
+"belirlenmiş."
+
+#: templates/netbox_ping/sshjumphost_confirm_delete.html:27
+#, python-format
+msgid "It is used by <strong>%(n)s prefix schedule(s)</strong>."
+msgstr "<strong>%(n)s önek zamanlaması</strong> tarafından kullanılıyor."
+
+#: templates/netbox_ping/sshjumphost_confirm_delete.html:30
+msgid "These references will be cleared on deletion."
+msgstr "Silme işleminde bu başvurular temizlenecek."
+
+#: templates/netbox_ping/sshjumphost_confirm_delete.html:41
+msgid "Confirm Delete"
+msgstr "Silmeyi onayla"
+
+#: templates/netbox_ping/sshjumphost_edit.html:5
+#: templates/netbox_ping/sshjumphost_edit.html:8
+#, python-format
+msgid "Edit SSH Jumphost: %(name)s"
+msgstr "SSH atlama sunucusunu düzenle: %(name)s"
+
+#: templates/netbox_ping/sshjumphost_edit.html:5
+#: templates/netbox_ping/sshjumphost_edit.html:8
+msgid "Add SSH Jumphost"
+msgstr "SSH atlama sunucusu ekle"
+
+#: templates/netbox_ping/sshjumphost_edit.html:35
+msgid "Save"
+msgstr "Kaydet"
+
+#: templates/netbox_ping/sshjumphost_edit.html:45
+msgid "Notes"
+msgstr "Notlar"
+
+#: templates/netbox_ping/sshjumphost_edit.html:49
+msgid ""
+"<strong>Key File</strong> — absolute path to the private key on the server "
+"running NetBox (e.g. <code>/opt/netbox/.ssh/id_ed25519</code>)"
+msgstr ""
+"<strong>Anahtar dosyası</strong> — NetBox'ın çalıştığı sunucudaki özel "
+"anahtarın mutlak yolu (ör. <code>/opt/netbox/.ssh/id_ed25519</code>)"
+
+#: templates/netbox_ping/sshjumphost_edit.html:50
+msgid ""
+"<strong>Known Hosts File</strong> — leave blank to skip host key "
+"verification (useful for first-time setup; not recommended for production)"
+msgstr ""
+"<strong>Bilinen ana makineler dosyası</strong> — ana makine anahtarı "
+"doğrulamasını atlamak için boş bırakın (ilk kurulumda kullanışlıdır; üretim "
+"ortamında önerilmez)"
+
+#: templates/netbox_ping/sshjumphost_edit.html:51
+msgid "The NetBox RQ worker process must have read access to the key file"
+msgstr "NetBox RQ çalışan sürecinin anahtar dosyasını okuma izni olmalıdır"
+
+#: templates/netbox_ping/sshjumphost_list.html:30
+msgid "Key File"
+msgstr "Anahtar dosyası"
+
+#: templates/netbox_ping/sshjumphost_list.html:46
+msgid "Edit"
+msgstr "Düzenle"
+
+#: templates/netbox_ping/sshjumphost_list.html:49
+msgid "Delete"
+msgstr "Sil"
+
+#: templates/netbox_ping/sshjumphost_list.html:61
+msgid ""
+"No SSH Jumphosts configured yet. Click <strong>Add Jumphost</strong> to "
+"create one."
+msgstr ""
+"Henüz SSH atlama sunucusu yapılandırılmadı. Oluşturmak için <strong>Atlama "
+"sunucusu ekle</strong> düğmesine tıklayın."
+
+#: templates/netbox_ping/subnetscanresult.html:58
+msgctxt "subnet scan"
+msgid "Utilization"
+msgstr "Kullanım"
+
+#: utils.py:233
+#, python-format
+msgid "Invalid prefix for discovery: %(error)s"
+msgstr "Keşif için geçersiz önek: %(error)s"
+
+#: utils.py:239
+#, python-format
+msgid ""
+"Refusing to discover %(network)s: it contains %(addresses)s addresses, more "
+"than the configured limit of %(limit)s (%(family)s). Discover smaller child "
+"prefixes or raise PLUGINS_CONFIG['netbox_ping']['max_discovery_targets'] "
+"(hard maximum %(maximum)s)."
+msgstr ""
+"%(network)s keşfedilmeyecek: %(addresses)s adres içeriyor ve yapılandırılan "
+"%(limit)s sınırını (%(family)s) aşıyor. Daha küçük alt önekleri keşfedin "
+"veya PLUGINS_CONFIG['netbox_ping']['max_discovery_targets'] değerini "
+"yükseltin (kesin üst sınır %(maximum)s)."
+
+#: views.py:141
+#, python-format
+msgid "job #%(id)s"
+msgstr "iş #%(id)s"
+
+#: views.py:387
+#, python-brace-format
+msgid "Scan {job} enqueued for {prefix}"
+msgstr "{prefix} için {job} numaralı tarama kuyruğa alındı"
+
+#: views.py:405
+#, python-brace-format
+msgid "Discover {job} enqueued for {prefix}"
+msgstr "{prefix} için {job} numaralı keşif kuyruğa alındı"
+
+#: views.py:436
+msgid "No prefixes selected. Select one or more prefixes to scan."
+msgstr "Önek seçilmedi. Taramak için bir veya daha fazla önek seçin."
+
+#: views.py:443
+#, python-format
+msgid "Enqueued scan jobs for %(count)d prefix(es)."
+msgstr "%(count)d önek için tarama işi kuyruğa alındı."
+
+#: views.py:449
+msgid "No prefixes selected. Select one or more prefixes to discover."
+msgstr "Önek seçilmedi. Keşif için bir veya daha fazla önek seçin."
+
+#: views.py:460
+#, python-format
+msgid "Enqueued discover jobs for %(count)d prefix(es)."
+msgstr "%(count)d önek için keşif işi kuyruğa alındı."
+
+#: views.py:476
+#, python-format
+msgid ""
+"%(ip)s has \"reserved\" status and is skipped during automatic scans. "
+"Pinging anyway since you requested it."
+msgstr ""
+"%(ip)s \"ayrılmış\" durumunda ve otomatik taramalarda atlanıyor. Siz "
+"istediğiniz için yine de ping gönderiliyor."
+
+#: views.py:485
+#, python-brace-format
+msgid "Ping {job} enqueued for {ip}. Refresh this page once it completes."
+msgstr ""
+"{ip} için {job} numaralı ping kuyruğa alındı. İş tamamlandığında bu sayfayı "
+"yenileyin."
+
+#: views.py:512
+msgid ""
+"A reason of at least 5 characters is required when resetting uptime. This is "
+"recorded in the audit log."
+msgstr ""
+"Çalışma süresini sıfırlarken en az 5 karakterlik bir gerekçe zorunludur. "
+"Gerekçe denetim günlüğüne kaydedilir."
+
+#: views.py:521
+msgid "No ping data exists for this IP yet — nothing to reset."
+msgstr "Bu IP için henüz ping verisi yok; sıfırlanacak bir şey bulunmuyor."
+
+#: views.py:554
+#, python-format
+msgid ""
+"Uptime statistics reset for %(ip)s. Ping history preserved (%(count)d "
+"records). Logged in audit trail as \"%(reason)s\"."
+msgstr ""
+"%(ip)s için çalışma süresi istatistikleri sıfırlandı. Ping geçmişi korundu "
+"(%(count)d kayıt). Denetim izine \"%(reason)s\" olarak kaydedildi."
+
+#: views.py:610
+msgid "Settings saved."
+msgstr "Ayarlar kaydedildi."
+
+#: views.py:612
+msgid "Settings were not saved. Please correct the errors below."
+msgstr "Ayarlar kaydedilmedi. Lütfen aşağıdaki hataları düzeltin."
+
+#: views.py:625
+msgid "You do not have permission to create a schedule for this prefix."
+msgstr "Bu önek için zamanlama oluşturma yetkiniz yok."
+
+#: views.py:632
+#, python-format
+msgid "Schedule saved for %(prefix)s"
+msgstr "%(prefix)s için zamanlama kaydedildi"
+
+#: views.py:635
+#, python-format
+msgid "Schedule not saved: %(errors)s"
+msgstr "Zamanlama kaydedilmedi: %(errors)s"
+
+#: views.py:663 views.py:781
+msgid "No email recipients configured."
+msgstr "Yapılandırılmış e-posta alıcısı yok."
+
+#: views.py:677
+#, python-format
+msgid "Test email sent to %(recipients)s."
+msgstr "Sınama e-postası şu adreslere gönderildi: %(recipients)s."
+
+#: views.py:683
+#, python-format
+msgid "Failed to send test email (%(error)s). See the server log."
+msgstr "Sınama e-postası gönderilemedi (%(error)s). Sunucu günlüğüne bakın."
+
+#: views.py:713
+#, python-format
+msgid "SSH Jumphost \"%(name)s\" created."
+msgstr "\"%(name)s\" SSH atlama sunucusu oluşturuldu."
+
+#: views.py:732
+#, python-format
+msgid "SSH Jumphost \"%(name)s\" updated."
+msgstr "\"%(name)s\" SSH atlama sunucusu güncellendi."
+
+#: views.py:760
+#, python-format
+msgid "SSH Jumphost \"%(name)s\" deleted."
+msgstr "\"%(name)s\" SSH atlama sunucusu silindi."
+
+#: views.py:772
+msgid ""
+"The digest covers all addresses; unrestricted ipam.view_ipaddress is "
+"required."
+msgstr ""
+"Özet tüm adresleri kapsar; kısıtlamasız ipam.view_ipaddress izni gerekir."
+
+#: views.py:777 views.py:794
+msgid "Enable email notifications before sending a digest."
+msgstr "Özet göndermeden önce e-posta bildirimlerini etkinleştirin."
+
+#: views.py:789
+#, python-format
+msgid "Failed to send digest (%(error)s). See the server log."
+msgstr "Özet gönderilemedi (%(error)s). Sunucu günlüğüne bakın."
+
+#: views.py:796
+msgid "Another digest delivery is already in progress."
+msgstr "Başka bir özet gönderimi zaten sürüyor."
+
+#: views.py:798
+msgid "No unsent events or high-utilization prefixes to report."
+msgstr "Raporlanacak gönderilmemiş olay veya yüksek kullanımlı önek yok."
+
+#: views.py:802
+#, python-format
+msgid ""
+"Digest sent to %(recipients)s — %(events)d event(s), %(high_util)d high-util "
+"prefix(es)."
+msgstr ""
+"Özet şu adreslere gönderildi: %(recipients)s — %(events)d olay, "
+"%(high_util)d yüksek kullanımlı önek."
