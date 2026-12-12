@@ -199,4 +199,4 @@ jobs:
         working-directory: netbox-src/netbox
         env:
           PYTHONPATH: ${{ github.workspace }}/plugin
-        run: python manage.py test --noinput --parallel $TEST_LABELS
+        run: python manage.py test $TEST_LABELS --noinput --parallel
