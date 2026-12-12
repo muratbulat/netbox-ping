@@ -6,7 +6,7 @@ All tests use mock objects — no database, no NetBox stack required.
 import datetime
 import pytest
 
-from tests.conftest import make_event, make_mock_ssr
+from tests.conftest import make_event
 
 
 # ── _fmt_ts ───────────────────────────────────────────────────────────────

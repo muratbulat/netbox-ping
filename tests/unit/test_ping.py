@@ -21,7 +21,7 @@ def _mock_run(returncode, stdout=""):
 def test_ping_host_reachable():
     stdout = "rtt min/avg/max/mdev = 0.500/1.000/2.000/0.500 ms"
     with patch("subprocess.run", return_value=_mock_run(0, stdout)):
-        result = ping_host("192.168.1.1")
+        result = ping_host("192.0.2.1")
 
     assert result["is_reachable"] is True
     assert result["response_time_ms"] == 1.0
@@ -30,7 +30,7 @@ def test_ping_host_reachable():
 def test_ping_host_reachable_no_rtt_in_output():
     """Reachable but stdout has no rtt line → response_time_ms is None."""
     with patch("subprocess.run", return_value=_mock_run(0, "")):
-        result = ping_host("192.168.1.1")
+        result = ping_host("192.0.2.1")
 
     assert result["is_reachable"] is True
     assert result["response_time_ms"] is None
@@ -40,7 +40,7 @@ def test_ping_host_reachable_no_rtt_in_output():
 
 def test_ping_host_unreachable():
     with patch("subprocess.run", return_value=_mock_run(1, "")):
-        result = ping_host("192.168.1.1")
+        result = ping_host("192.0.2.1")
 
     assert result["is_reachable"] is False
     assert result["response_time_ms"] is None
@@ -50,7 +50,7 @@ def test_ping_host_unreachable():
 
 def test_ping_host_timeout():
     with patch("subprocess.run", side_effect=subprocess.TimeoutExpired(["ping"], 3)):
-        result = ping_host("192.168.1.1")
+        result = ping_host("192.0.2.1")
 
     assert result["is_reachable"] is False
     assert result["response_time_ms"] is None
