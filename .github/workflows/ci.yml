@@ -1,0 +1,202 @@
+# Every third-party action is pinned to a full commit SHA (tag in the comment);
+# refresh with: gh api repos/<owner>/<repo>/commits/<tag> --jq .sha
+name: CI
+
+on:
+  push:
+    branches: [main, "development/**"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Least privilege: no job needs more than read access to the repository contents.
+permissions:
+  contents: read
+
+env:
+  PLUGIN_MODULE: netbox_ping
+  TEST_LABELS: netbox_ping.tests
+
+jobs:
+  lint:
+    name: Lint and format
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - run: python -m pip install ruff==0.17.7
+      - run: ruff check .
+      # Formatting is enforced on modules written after the fork; older upstream files are not reformatted.
+      - run: ruff format --check netbox_ping/ssh.py netbox_ping/digest.py netbox_ping/tests scripts tests/unit/test_engine.py tests/unit/test_fixes.py
+
+  unit:
+    name: Unit tests (no NetBox)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - run: python -m pip install -e ".[dev]"
+      - run: python -m pytest -q
+
+  audit:
+    name: Dependency audit and secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - run: python -m pip install pip-audit==2.10.1 detect-secrets==1.5.0
+      - name: Audit declared runtime dependencies
+        run: |
+          python -c "import tomllib; print(*tomllib.load(open('pyproject.toml','rb'))['project']['dependencies'], sep='\n')" > requirements-audit.txt
+          pip-audit -r requirements-audit.txt
+      - name: Scan tracked files for secrets
+        run: git ls-files -z -- netbox_ping | xargs -0 detect-secrets-hook
+
+  build:
+    name: Build and check distribution
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - run: python -m pip install build twine
+      - run: python -m build
+      - run: python -m twine check --strict dist/*
+      - run: python scripts/check_dist.py dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/*
+          if-no-files-found: error
+
+  test:
+    name: NetBox ${{ matrix.netbox }} / Python ${{ matrix.python }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # Latest patch of each NetBox series the plugin declares (min_version..max_version),
+        # paired with the Python versions that NetBox release supports.
+        include:
+          - { netbox: v4.5.10, python: "3.12" }
+          - { netbox: v4.6.10, python: "3.12" }
+          - { netbox: v4.7.7, python: "3.12" }
+          - { netbox: v4.7.7, python: "3.14" }
+          # Forward-compatibility signal only; not a supported target.
+          - { netbox: main, python: "3.14", experimental: true }
+    continue-on-error: ${{ matrix.experimental == true }}
+    env:
+      NETBOX_CONFIGURATION: netbox.configuration_plugin_ci
+      # CI-only throwaway value for the disposable Redis container; not a secret.
+      REDIS_PASSWORD: ci-only-redis-password
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: netbox
+          POSTGRES_PASSWORD: netbox
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U netbox"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      # Service containers cannot receive command-line arguments, so the password-protected
+      # Redis (NetBox expects an authenticated Redis) is started as a plain container.
+      - name: Start Redis with a password
+        run: |
+          docker run -d --name redis -p 6379:6379 redis:8 redis-server --requirepass "$REDIS_PASSWORD"
+          for _ in $(seq 1 20); do
+            docker exec redis redis-cli -a "$REDIS_PASSWORD" --no-auth-warning ping | grep -q PONG && exit 0
+            sleep 1
+          done
+          echo "Redis did not become ready" >&2
+          exit 1
+
+      - name: Check out the plugin
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: plugin
+          persist-credentials: false
+
+      - name: Check out NetBox at ${{ matrix.netbox }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: netbox-community/netbox
+          ref: ${{ matrix.netbox }}
+          path: netbox-src
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: |
+            netbox-src/requirements.txt
+            plugin/pyproject.toml
+
+      - name: Install NetBox requirements and the plugin
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r netbox-src/requirements.txt tblib
+          python -m pip install -e ./plugin
+
+      - name: Write the CI configuration
+        run: |
+          cat > netbox-src/netbox/netbox/configuration_plugin_ci.py <<'PYEOF'
+          import os
+
+          from .configuration_testing import *  # noqa: F403
+          from .configuration_testing import REDIS
+
+          PLUGINS = [os.environ["PLUGIN_MODULE"]]
+          PLUGINS_CONFIG = {}
+          for _db in REDIS.values():
+              _db["PASSWORD"] = os.environ["REDIS_PASSWORD"]
+          PYEOF
+
+      - name: Check for missing migrations
+        working-directory: netbox-src/netbox
+        env:
+          PYTHONPATH: ${{ github.workspace }}/plugin
+        run: python manage.py makemigrations --check --dry-run "$PLUGIN_MODULE"
+
+      - name: Install the built wheel and verify package data
+        run: |
+          python -m pip install build
+          python -m build ./plugin --wheel --outdir "$RUNNER_TEMP/dist"
+          python -m venv "$RUNNER_TEMP/wheelenv"
+          "$RUNNER_TEMP/wheelenv/bin/pip" install --no-deps "$RUNNER_TEMP"/dist/*.whl
+          test -n "$(find "$RUNNER_TEMP/wheelenv" -path '*netbox_ping/templates/*.html' -print -quit)"
+
+      - name: Run plugin tests
+        working-directory: netbox-src/netbox
+        env:
+          PYTHONPATH: ${{ github.workspace }}/plugin
+        run: python manage.py test --noinput --parallel $TEST_LABELS

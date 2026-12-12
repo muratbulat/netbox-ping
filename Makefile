@@ -4,7 +4,7 @@ PIP      := $(VENV)/bin/pip
 TWINE    := $(VENV)/bin/twine
 BUILD    := $(VENV)/bin/python -m build
 
-.PHONY: setup clean build test-upload upload check
+.PHONY: setup clean build check
 
 ## First-time dev setup (run once after apt packages are installed)
 setup:
@@ -17,7 +17,7 @@ setup:
 
 ## Remove all build artifacts
 clean:
-	rm -rf dist/ build/ *.egg-info netbox_ping.egg-info netbox_ping/__pycache__
+	rm -rf dist/ build/ *.egg-info netbox_ping_ng.egg-info netbox_ping/__pycache__
 
 ## Build sdist + wheel
 build: clean
@@ -27,10 +27,4 @@ build: clean
 check: build
 	$(TWINE) check dist/*
 
-## Upload to TestPyPI (https://test.pypi.org)
-test-upload: check
-	@. ./.env && TWINE_PASSWORD=$$TEST_PYPI_API_TOKEN $(TWINE) upload --repository testpypi dist/*
-
-## Upload to real PyPI
-upload: check
-	@. ./.env && TWINE_PASSWORD=$$PYPI_API_TOKEN $(TWINE) upload dist/*
+# Releases are published only by .github/workflows/publish.yml (PyPI Trusted Publishing).

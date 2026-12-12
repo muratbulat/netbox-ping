@@ -3,23 +3,25 @@ requires = ["setuptools>=64.0.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "netbox-ping"
-version = "2.7.0"
-description = "A NetBox plugin for pinging and discovering IPs"
+name = "netbox-ping-ng"
+version = "3.0.0"
+description = "NetBox Ping NG: ping, discover and monitor IP addresses in NetBox (maintained fork of netbox-ping)"
 readme = "README.md"
 license = "Apache-2.0"
-requires-python = ">=3.10"
+requires-python = ">=3.12"
 authors = [
     { name = "Christian Rose" },
+]
+maintainers = [
+    { name = "muratbulat", email = "muratbulat@users.noreply.github.com" },
 ]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Framework :: Django",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
-    "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
-
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
 ]
 dependencies = [
     "dnspython>=2.0.0",
@@ -29,12 +31,16 @@ dependencies = [
 dev = [
     "pytest>=8.0",
     "pytest-django>=4.8",
+    "django>=5.2",
+    "ruff==0.17.7",
 ]
 
 [project.urls]
-Homepage = "https://github.com/DenDanskeMine/netbox-ping"
-Repository = "https://github.com/DenDanskeMine/netbox-ping"
-Issues = "https://github.com/DenDanskeMine/netbox-ping/issues"
+Homepage = "https://github.com/muratbulat/netbox-ping"
+Repository = "https://github.com/muratbulat/netbox-ping"
+Issues = "https://github.com/muratbulat/netbox-ping/issues"
+Changelog = "https://github.com/muratbulat/netbox-ping/blob/main/CHANGELOG.md"
+Upstream = "https://github.com/DenDanskeMine/netbox-ping"
 
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "tests.settings"
@@ -49,4 +55,13 @@ netbox_ping = [
     "templates/**/*",
     "static/**/*",
     "migrations/*",
+    "locale/*/LC_MESSAGES/*",
 ]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["netbox_ping/migrations"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "B"]
