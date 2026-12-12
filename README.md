@@ -1,15 +1,18 @@
-# NetBox Ping
+# NetBox Ping NG
 
 ![Python](https://img.shields.io/badge/python-3.12%2B-blue.svg)
 ![NetBox](https://img.shields.io/badge/netbox-4.5%2B-blue.svg)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
-[![PyPI](https://img.shields.io/pypi/v/netbox-ping.svg)](https://pypi.org/project/netbox-ping/)
-[![PyPI Downloads](https://static.pepy.tech/personalized-badge/netbox-ping?period=total&units=INTERNATIONAL_SYSTEM&left_color=BLACK&right_color=GREEN&left_text=downloads)](https://pepy.tech/projects/netbox-ping)
+[![PyPI](https://img.shields.io/pypi/v/netbox-ping-ng.svg)](https://pypi.org/project/netbox-ping-ng/)
+[![CI](https://github.com/muratbulat/netbox-ping/actions/workflows/ci.yml/badge.svg)](https://github.com/muratbulat/netbox-ping/actions/workflows/ci.yml)
 
 A NetBox plugin for pinging, discovering, and monitoring IP addresses directly from your NetBox instance.
 
 
-**Other plugins:** [NetBox Map](https://github.com/DenDanskeMine/netbox-map) | [Website](https://www.danbyte.net/) | [Demo](https://demo.danbyte.net/)
+NetBox Ping NG is a maintained fork of [netbox-ping](https://github.com/DenDanskeMine/netbox-ping) by
+Christian Rose (Apache-2.0). The Python module and plugin name remain `netbox_ping`, so configuration, database tables,
+permissions and URLs are unchanged. The original author's other work: [NetBox Map](https://github.com/DenDanskeMine/netbox-map),
+[website](https://www.danbyte.net/), [demo](https://demo.danbyte.net/).
 
 <img width="960" height="340" alt="banner" src="https://github.com/user-attachments/assets/2254bd0b-7a91-4206-a4e7-81a1e4a3cb73" />
 
@@ -49,6 +52,8 @@ A NetBox plugin for pinging, discovering, and monitoring IP addresses directly f
 
 ## Screenshots
 
+From upstream netbox-ping; details differ slightly in NG.
+
 ### Settings
 
 <img width="2549" alt="Settings page" src="https://github.com/user-attachments/assets/7eb011aa-d210-4b60-912b-bb69aa4679e8" />
@@ -73,17 +78,20 @@ A NetBox plugin for pinging, discovering, and monitoring IP addresses directly f
 
 ## Installation
 
-```bash
-source /opt/netbox/venv/bin/activate
-pip install netbox-ping
-```
-
-Or from source:
+Do not install it next to the upstream `netbox-ping` package; see [Migrating from netbox-ping](#migrating-from-netbox-ping).
 
 ```bash
 source /opt/netbox/venv/bin/activate
-pip install git+https://github.com/DenDanskeMine/netbox-ping.git
+pip install netbox-ping-ng
 ```
+
+Until 3.0.0 is published on PyPI, install from source:
+
+```bash
+pip install git+https://github.com/muratbulat/netbox-ping.git
+```
+
+Add `netbox-ping-ng` to `/opt/netbox/local_requirements.txt` so NetBox upgrades keep it.
 
 Add to `configuration.py`:
 
@@ -101,14 +109,116 @@ python3 manage.py migrate
 sudo systemctl restart netbox netbox-rq
 ```
 
-### Upgrading from v1
+### Migrating from netbox-ping
 
-If you get migration errors when upgrading from v1, reset the migration state:
+Both packages install the same `netbox_ping` module, so they overwrite each other's files. pip cannot express that
+conflict: always **uninstall the old package first**.
 
-```bash
-sudo -u postgres psql netbox -c "DELETE FROM django_migrations WHERE app = 'netbox_ping';"
-sudo /opt/netbox/venv/bin/python manage.py migrate netbox_ping
+1. Back up the database.
+2. Stop `netbox` and `netbox-rq`.
+3. `pip uninstall -y netbox-ping`, then `pip install netbox-ping-ng`.
+4. In `local_requirements.txt`, replace `netbox-ping` with `netbox-ping-ng`.
+5. `python3 manage.py migrate`, `collectstatic --no-input`, then start both services.
+
+`PLUGINS`, `PLUGINS_CONFIG`, data and permissions stay as they are. NetBox refuses to start if both packages are
+installed. If they were, run `pip uninstall -y netbox-ping netbox-ping-ng` and install `netbox-ping-ng` again:
+uninstalling only one of them removes files the other needs. Installing `netbox-ping` *after* `netbox-ping-ng` replaces
+the new code with the old one and nothing can detect that, so never list both in `local_requirements.txt`.
+
+### Upgrading
+
+Back up the database, upgrade the package, then run `manage.py migrate` and restart `netbox` and `netbox-rq`.
+Migration `0020` is the only one added since netbox-ping 2.7.0.
+
+**Housekeeping is now opt-in.** 2.7.0 trims ping history and deletes old scan events automatically; this version
+deletes nothing unless you set the following in the NetBox configuration and restart `netbox` and `netbox-rq`:
+
+```python
+PLUGINS_CONFIG = {'netbox_ping': {'housekeeping_enabled': True}}
 ```
+
+If you rely on the retention of 2.7.0, set it when you upgrade. Without it, ping history and scan events grow without
+limit, *Ping History Max Records* is not applied and "New" badges do not expire. With it, the recovery job runs when
+the worker first starts and then daily, deletes ping history above *Ping History Max Records* (default 50,000; `0`
+means unlimited), deletes scan events older than 7 days (including ones never sent by e-mail) and expires "New" badges. Deleted rows can only be recovered
+from a database backup. The option is read from the configuration file, needs no migration and is shown on the plugin
+*Settings* page. It is independent of automatic IP removal, which is controlled by *Auto-Remove*.
+
+**E-mail digests start at activation.** Migration `0020` adds one column, `email_digest_since`. Digests only include
+events recorded since e-mail notifications were switched on; switching them off and on again starts a new boundary.
+Installations that already send digests continue from their last delivery. To deliver older unsent events once, tick
+*Also send the unsent historical events* when saving the settings (requires unrestricted `ipam.view_ipaddress`); it
+can produce a very large message. *Send Digest Now* requires notifications to be enabled.
+
+**Rolling back to netbox-ping 2.7.0:** (`pip uninstall -y netbox-ping-ng`, then `pip install netbox-ping==2.7.0`) first turn off *Auto-Remove*, *Stale Tagging* and e-mail notifications, and take a database
+backup. 2.7.0 ignores the digest boundary and sends every unsent event, and the column added by `0020` can stay in
+place. 2.7.0 treats
+ping errors as down, removes never-seen stale IPs at once, and does not protect assigned, primary, NAT or `protected`
+addresses from removal. It also has no `housekeeping_enabled` option. Its recovery job trims ping history and deletes
+old scan events as soon as `netbox-rq` starts. To keep those rows, set *Ping History Max
+Records* to `0` to stop the trimming. Scan events older than 7 days are deleted by 2.7.0 regardless, so keep the
+backup if you need them.
+
+If a migration from a 1.x release fails, do not edit `django_migrations` by hand without a backup and a review of the
+actual schema; open an issue with the (sanitized) error instead.
+
+**Behaviour changes after 2.7.0** (review before upgrading):
+
+- Ping, scan, discovery and schedule actions now require write-type permissions (see [Permissions](#permissions)).
+  No permissions are granted automatically.
+- Viewing ping results and history also requires view permission on the related IP address (scan results: on the prefix).
+- SSH jumphost host keys are always verified. A jumphost without a usable `known_hosts` file now fails instead of
+  connecting insecurely: put the jumphost key in the configured file first.
+- "Force SSH" applies even when the jumphost is disabled globally, and never falls back to local ping.
+- With local fallback, a host that does not answer the local ping is reported as unconfirmed, not down.
+- Errors (missing `ping`, SSH failure, timeout) no longer count as down.
+- Automatic IP removal counts "Remove After Days" from record creation for never-seen IPs, and skips assigned,
+  reserved, role-bearing, NAT, primary/OOB and `protected` / `netbox-ping-protect` tagged addresses.
+- Discovery is limited to `max_discovery_targets` addresses.
+- `max_prefix_size` limits IPv4 prefixes only.
+
+### Plugin settings (`PLUGINS_CONFIG['netbox_ping']`)
+
+| Key | Default | Meaning |
+|---|---|---|
+| `max_discovery_targets` | `4096` | Addresses one discovery may enumerate (hard maximum 65536) |
+| `ssh_max_sessions` | `8` | Concurrent probes over one jumphost connection; keep below sshd `MaxSessions` |
+| `housekeeping_enabled` | `False` | Opt-in retention: daily trim of ping history to the configured maximum, deletion of scan events older than 7 days (also after a digest) and expiry of "New" badges. Only the value `True` enables it |
+| `ssh_key_directory` | `''` | If set, jumphost key files must be inside this directory |
+
+Without `ssh_key_directory`, only superusers may set or change a jumphost's key and `known_hosts` paths.
+Setting it is recommended. Existing jumphosts keep working until their paths are changed.
+
+## Permissions
+
+Grant these as NetBox object permissions. Constraints on IP addresses and prefixes are honoured.
+
+| Action | Required permissions |
+|---|---|
+| View results / history | `view_pingresult` / `view_pinghistory` and `ipam.view_ipaddress`; scan results: `view_subnetscanresult` and `ipam.view_prefix` |
+| Export | the view permissions above |
+| Ping one IP, scan a prefix (also bulk) | `netbox_ping.add_pinghistory` and view on the target |
+| DNS name sync by a user-started run | additionally `ipam.change_ipaddress` on the address |
+| Discovery (also bulk) | `netbox_ping.add_pingresult` and `ipam.add_ipaddress`, view on the prefix |
+| Reset uptime | `change_pingresult` |
+| Plugin settings, DNS sync settings, e-mail | `view_pluginsettings` / `change_pluginsettings` |
+| Change e-mail recipients, send digest now | additionally unrestricted `ipam.view_ipaddress` |
+| Enable or change automatic removal | additionally unrestricted `ipam.delete_ipaddress` and confirmation |
+| Per-prefix schedule | `change_prefixschedule` (`add_prefixschedule` for a new one) |
+| Enable scheduled scans in a schedule | `add_pinghistory`, plus unrestricted `ipam.change_ipaddress` / `ipam.delete_ipaddress` when DNS sync / auto-remove is on |
+| Turn on auto-discover, DNS sync or DNS clearing globally | unrestricted `ipam.add_ipaddress` / `ipam.change_ipaddress` |
+| Enable discovery in a schedule | as for discovery, unrestricted `ipam.add_ipaddress` |
+| Remove a stale exclusion | unrestricted `ipam.delete_ipaddress` |
+| SSH jumphosts | `view` / `add` / `change` / `delete_sshjumphost` (treat as administrator-only) |
+
+Scheduled jobs have no user and run as the plugin's system actor, within what an administrator configured.
+
+## Troubleshooting
+
+- **Job failed: "Could not check ..."**: an execution or SSH error, not a down host. The job log names the cause.
+- **SSH jumphost configuration error**: check that the key and `known_hosts` files exist, are readable by the worker
+  user and are not world-writable.
+- **Discovery refused**: discover smaller child prefixes, or raise `max_discovery_targets`.
 
 ## Configuration
 
@@ -147,7 +257,11 @@ Per-prefix exclusion is available on each prefix's Ping Status tab.
 
 ### Email Notifications
 
-Uses NetBox's existing `EMAIL` settings from `configuration.py`.
+Uses NetBox's existing `EMAIL` settings from `configuration.py`. Digests include the events recorded since notifications were
+switched on (see [Upgrading](#upgrading)).
+
+If PostgreSQL is reached through PgBouncer, use **session pooling**. Digest delivery holds a session-level advisory lock, as
+NetBox core does; with transaction pooling the lock can stay behind and later digests are skipped.
 
 | Setting | Description |
 |---------|-------------|
@@ -185,7 +299,7 @@ sudo systemctl restart netbox-rq
 
 ## Requirements
 
-- NetBox 4.5.0+
+- NetBox 4.5 to 4.7 (tested: 4.5.10, 4.6.10, 4.7.7)
 - Python 3.12+
 - `ping` command on the server ( iputils-ping )
 - `netbox-rq` worker running
@@ -193,15 +307,15 @@ sudo systemctl restart netbox-rq
 ## Development
 
 ```bash
-git clone https://github.com/DenDanskeMine/netbox-ping.git
+git clone https://github.com/muratbulat/netbox-ping.git
 cd netbox-ping
 pip install -e .
 ```
 
 ## License
 
-Apache License 2.0 -- see [LICENSE](LICENSE).
+Apache License 2.0 -- see [LICENSE](LICENSE). Original work by Christian Rose and the netbox-ping contributors.
 
 ## Support
 
-[Open an issue](https://github.com/DenDanskeMine/netbox-ping/issues) on GitHub.
+[Open an issue](https://github.com/muratbulat/netbox-ping/issues) on GitHub.

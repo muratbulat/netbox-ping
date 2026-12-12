@@ -1,4 +1,4 @@
-# Contributing to NetBox Ping
+# Contributing to NetBox Ping NG
 
 First off, thanks for taking the time to contribute! 
 
@@ -46,7 +46,7 @@ Enhancement suggestions are tracked as GitHub issues. When creating an enhanceme
 
 ```bash
 # Clone your fork
-git clone https://github.com/your-username/netbox-ping.git
+git clone https://github.com/muratbulat/netbox-ping.git
 
 # Create virtual environment
 python -m venv venv
