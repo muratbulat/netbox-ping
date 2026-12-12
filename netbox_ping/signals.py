@@ -16,39 +16,13 @@ def on_plugin_settings_saved(sender, instance, **kwargs):
 
     def _reschedule():
         try:
-            from ipam.models import Prefix
-            from .models import PrefixSchedule, SubnetScanResult
-            from .jobs import _schedule_next_scan, _schedule_next_discover, _schedule_next_digest
+            from .jobs import enqueue_reschedule
 
-            prefix_schedules = {
-                ps.prefix_id: ps for ps in PrefixSchedule.objects.all()
-            }
-
-            prefixes = Prefix.objects.filter(
-                prefix__net_mask_length__gte=instance.max_prefix_size
-            )
-
-            for prefix in prefixes:
-                schedule = prefix_schedules.get(prefix.pk)
-                # Only reschedule if this prefix follows global settings
-                # (custom_on/custom_off prefixes manage their own schedule)
-                if schedule and schedule.scan_mode != 'follow_global':
-                    pass
-                else:
-                    _schedule_next_scan(prefix, instance)
-
-                if schedule and schedule.discover_mode != 'follow_global':
-                    pass
-                else:
-                    _schedule_next_discover(prefix, instance)
-
-            _schedule_next_digest(instance)
-            logger.info('Rescheduled all prefixes after PluginSettings change')
-
+            enqueue_reschedule()
         except Exception as e:
-            logger.error(f'Error rescheduling after settings save: {e}')
+            logger.error(f'Error queuing rescheduling after settings save: {e}')
 
-    # Run after the DB transaction commits so enqueue_once sees the new settings
+    # Run after the DB transaction commits so the job sees the new settings
     transaction.on_commit(_reschedule)
 
 

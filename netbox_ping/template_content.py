@@ -1,59 +1,53 @@
-from django.urls import reverse
 from netbox.plugins import PluginTemplateExtension
-from .models import PingResult
+
+from .models import PingResult, SubnetScanResult
+
+# Permission boundaries mirror netbox_ping.views (kept local to avoid importing views here).
+PERM_VIEW_RESULT = 'netbox_ping.view_pingresult'
+PERM_MONITOR = ('netbox_ping.add_pinghistory',)
+PERM_DISCOVER = ('netbox_ping.add_pingresult', 'ipam.add_ipaddress')
+
+
+def _user(context):
+    return context['request'].user
 
 
 class PrefixPingExtension(PluginTemplateExtension):
-    """Inject Ping/Discover buttons onto Prefix detail and list pages."""
+    """Inject Ping/Discover buttons onto Prefix detail and list pages.
+
+    All buttons submit POST forms carrying a CSRF token; they are only rendered
+    for users holding the corresponding permission.
+    """
     models = ['ipam.prefix']
 
     def buttons(self):
-        prefix = self.context['object']
-        scan_url = reverse('plugins:netbox_ping:prefix_scan', args=[prefix.pk])
-        discover_url = reverse('plugins:netbox_ping:prefix_discover', args=[prefix.pk])
-        return (
-            f'<a href="{scan_url}" class="btn btn btn-primary">'
-            f'<span class="mdi mdi-lan-check" aria-hidden="true"></span> Ping Subnet</a> '
-            f'<a href="{discover_url}" class="btn btn btn-success">'
-            f'<span class="mdi mdi-magnify-scan" aria-hidden="true"></span> Discover IPs</a>'
+        user = _user(self.context)
+        can_monitor = user.has_perms(PERM_MONITOR)
+        can_discover = user.has_perms(PERM_DISCOVER)
+        if not (can_monitor or can_discover):
+            return ''
+        return self.render(
+            'netbox_ping/inc/prefix_buttons.html',
+            extra_context={'can_monitor': can_monitor, 'can_discover': can_discover},
         )
 
     def list_buttons(self):
-        bulk_scan_url = reverse('plugins:netbox_ping:bulk_prefix_scan')
-        bulk_discover_url = reverse('plugins:netbox_ping:bulk_prefix_discover')
-        return (
-            f'<button type="button" class="btn btn btn-primary netbox-ping-bulk-btn" '
-            f'data-action-url="{bulk_scan_url}">'
-            f'<span class="mdi mdi-lan-check"></span> Ping Selected</button> '
-            f'<button type="button" class="btn btn btn-success netbox-ping-bulk-btn" '
-            f'data-action-url="{bulk_discover_url}">'
-            f'<span class="mdi mdi-magnify-scan"></span> Discover Selected</button>'
-            f'''
-            <script>
-            document.addEventListener('DOMContentLoaded', function() {{
-                document.querySelectorAll('.netbox-ping-bulk-btn').forEach(function(btn) {{
-                    btn.addEventListener('click', function() {{
-                        var checked = document.querySelectorAll('input[name="pk"]:checked');
-                        var pks = Array.from(checked).map(function(cb) {{ return cb.value; }});
-                        var url = this.dataset.actionUrl;
-                        if (pks.length > 0) {{
-                            url += '?pk=' + pks.join('&pk=');
-                        }}
-                        // If nothing selected, it will scan all
-                        window.location.href = url;
-                    }});
-                }});
-            }});
-            </script>
-            '''
+        user = _user(self.context)
+        can_monitor = user.has_perms(PERM_MONITOR)
+        can_discover = user.has_perms(PERM_DISCOVER)
+        if not (can_monitor or can_discover):
+            return ''
+        return self.render(
+            'netbox_ping/inc/prefix_list_buttons.html',
+            extra_context={'can_monitor': can_monitor, 'can_discover': can_discover},
         )
 
     def right_page(self):
+        user = _user(self.context)
+        if not user.has_perm('netbox_ping.view_subnetscanresult'):
+            return ''
         prefix = self.context['object']
-        try:
-            scan_result = prefix.scan_result
-        except Exception:
-            scan_result = None
+        scan_result = SubnetScanResult.objects.restrict(user, 'view').filter(prefix=prefix).first()
         return self.render(
             'netbox_ping/inc/prefix_scan_panel.html',
             extra_context={'scan_result': scan_result},
@@ -65,11 +59,11 @@ class IPAddressPingExtension(PluginTemplateExtension):
     models = ['ipam.ipaddress']
 
     def right_page(self):
+        user = _user(self.context)
+        if not user.has_perm(PERM_VIEW_RESULT):
+            return ''
         ip = self.context['object']
-        try:
-            ping_result = ip.ping_result
-        except PingResult.DoesNotExist:
-            ping_result = None
+        ping_result = PingResult.objects.restrict(user, 'view').filter(ip_address=ip).first()
 
         uptime_pct = None
         uptime_color = 'secondary'
@@ -95,12 +89,9 @@ class IPAddressPingExtension(PluginTemplateExtension):
         )
 
     def buttons(self):
-        ip = self.context['object']
-        ping_url = reverse('plugins:netbox_ping:ip_ping', args=[ip.pk])
-        return (
-            f'<a href="{ping_url}" class="btn btn btn-primary">'
-            f'<span class="mdi mdi-lan-check" aria-hidden="true"></span> Ping Now</a>'
-        )
+        if not _user(self.context).has_perms(PERM_MONITOR):
+            return ''
+        return self.render('netbox_ping/inc/ip_ping_button.html')
 
 
 template_extensions = [PrefixPingExtension, IPAddressPingExtension]

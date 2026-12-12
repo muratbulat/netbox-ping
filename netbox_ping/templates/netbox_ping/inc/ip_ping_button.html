@@ -1,0 +1,8 @@
+{# IP address detail page button. POST + CSRF; enqueues a background ping job. #}
+{% load i18n %}
+<form action="{% url 'plugins:netbox_ping:ip_ping' pk=object.pk %}" method="post">
+  {% csrf_token %}
+  <button type="submit" class="btn btn-primary">
+    <i class="mdi mdi-lan-check" aria-hidden="true"></i> {% trans "Ping Now" context "action" %}
+  </button>
+</form>

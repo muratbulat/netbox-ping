@@ -1,178 +1,191 @@
 {% extends 'generic/object.html' %}
 {% load render_table from django_tables2 %}
+{% load i18n %}
 
 {% block content %}
 {# ── Action Buttons ── #}
 <div class="row mb-3">
-  <div class="col">
-    <a href="{% url 'plugins:netbox_ping:prefix_scan' pk=object.pk %}" class="btn btn-primary me-2">
-      <span class="mdi mdi-lan-check" aria-hidden="true"></span> Ping All IPs
-    </a>
-    <a href="{% url 'plugins:netbox_ping:prefix_discover' pk=object.pk %}" class="btn btn-success me-2">
-      <span class="mdi mdi-magnify-scan" aria-hidden="true"></span> Discover New IPs
-    </a>
-    <span class="text-muted small align-self-center">Jobs run in the background — check <a href="/core/jobs/">Jobs</a> for status</span>
+  <div class="col d-flex flex-wrap align-items-center gap-2">
+    {% if can_monitor %}
+    <form action="{% url 'plugins:netbox_ping:prefix_scan' pk=object.pk %}" method="post">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-primary">
+        <span class="mdi mdi-lan-check" aria-hidden="true"></span> {% trans "Ping All IPs" %}
+      </button>
+    </form>
+    {% endif %}
+    {% if can_discover %}
+    <form action="{% url 'plugins:netbox_ping:prefix_discover' pk=object.pk %}" method="post">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-success">
+        <span class="mdi mdi-magnify-scan" aria-hidden="true"></span> {% trans "Discover New IPs" %}
+      </button>
+    </form>
+    {% endif %}
+    <span class="text-muted small">{% url 'core:job_list' as jobs_url %}{% blocktrans trimmed %}Jobs run in the background — check <a href="{{ jobs_url }}">Jobs</a> for status{% endblocktrans %}</span>
   </div>
 </div>
 
 {# ── Schedule Configuration ── #}
 <div class="card mb-3">
   <h5 class="card-header">
-    <span class="mdi mdi-clock-outline"></span> Auto-Scan Schedule
+    <span class="mdi mdi-clock-outline"></span> {% trans "Auto-Scan Schedule" %}
   </h5>
   <div class="card-body p-0">
     <form method="post" action="{% url 'plugins:netbox_ping:prefix_schedule' pk=object.pk %}">
       {% csrf_token %}
       <table class="table table-hover attr-table mb-0">
         <tr>
-          <th scope="row" style="width: 30%">Scan Mode</th>
+          <th scope="row" style="width: 30%">{% trans "Scan Mode" %}</th>
           <td>
             <div class="d-flex align-items-center gap-3">
               {{ schedule_form.scan_mode }}
               <span class="text-muted" id="scan-global-hint">
                 {% if plugin_settings.auto_scan_enabled %}
-                  Global: <span class="badge text-bg-success">On</span> — {{ plugin_settings.get_auto_scan_interval_display }}
+                  {% blocktrans trimmed with interval=plugin_settings.get_auto_scan_interval_display %}Global: <span class="badge text-bg-success">On</span> — {{ interval }}{% endblocktrans %}
                 {% else %}
-                  Global: <span class="badge text-bg-secondary">Off</span>
+                  {% blocktrans trimmed %}Global: <span class="badge text-bg-secondary">Off</span>{% endblocktrans %}
                 {% endif %}
               </span>
             </div>
           </td>
         </tr>
         <tr id="scan-interval-row">
-          <th scope="row">Scan Interval</th>
+          <th scope="row">{% trans "Scan Interval" %}</th>
           <td>{{ schedule_form.scan_interval }}</td>
         </tr>
         <tr>
-          <th scope="row" style="width: 30%">Discover Mode</th>
+          <th scope="row" style="width: 30%">{% trans "Discover Mode" %}</th>
           <td>
             <div class="d-flex align-items-center gap-3">
               {{ schedule_form.discover_mode }}
               <span class="text-muted" id="discover-global-hint">
                 {% if plugin_settings.auto_discover_enabled %}
-                  Global: <span class="badge text-bg-success">On</span> — {{ plugin_settings.get_auto_discover_interval_display }}
+                  {% blocktrans trimmed with interval=plugin_settings.get_auto_discover_interval_display %}Global: <span class="badge text-bg-success">On</span> — {{ interval }}{% endblocktrans %}
                 {% else %}
-                  Global: <span class="badge text-bg-secondary">Off</span>
+                  {% blocktrans trimmed %}Global: <span class="badge text-bg-secondary">Off</span>{% endblocktrans %}
                 {% endif %}
               </span>
             </div>
           </td>
         </tr>
         <tr id="discover-interval-row">
-          <th scope="row">Discover Interval</th>
+          <th scope="row">{% trans "Discover Interval" %}</th>
           <td>{{ schedule_form.discover_interval }}</td>
         </tr>
         <tr>
-          <th scope="row" style="width: 30%">Stale Detection</th>
+          <th scope="row" style="width: 30%">{% trans "Stale Detection" %}</th>
           <td>
             <div class="d-flex align-items-center gap-3">
               {{ schedule_form.stale_mode }}
               <span class="text-muted" id="stale-global-hint">
                 {% if plugin_settings.stale_enabled %}
-                  Global: <span class="badge text-bg-success">On</span>
+                  {% blocktrans trimmed %}Global: <span class="badge text-bg-success">On</span>{% endblocktrans %}
                 {% else %}
-                  Global: <span class="badge text-bg-secondary">Off</span>
+                  {% blocktrans trimmed %}Global: <span class="badge text-bg-secondary">Off</span>{% endblocktrans %}
                 {% endif %}
               </span>
             </div>
           </td>
         </tr>
         <tr>
-          <th scope="row" style="width: 30%">Ping Mode</th>
+          <th scope="row" style="width: 30%">{% trans "Ping Mode" %}</th>
           <td>
             <div class="d-flex align-items-center gap-3">
               {{ schedule_form.ping_mode }}
               <span class="text-muted" id="ping-global-hint">
                 {% if plugin_settings.ssh_jumphost_enabled %}
-                  Global: <span class="badge text-bg-success">SSH On</span>
+                  {% blocktrans trimmed %}Global: <span class="badge text-bg-success">SSH On</span>{% endblocktrans %}
                   {% if plugin_settings.default_jumphost %}
                     — {{ plugin_settings.default_jumphost.name }}
                   {% endif %}
                 {% else %}
-                  Global: <span class="badge text-bg-secondary">Local</span>
+                  {% blocktrans trimmed %}Global: <span class="badge text-bg-secondary">Local</span>{% endblocktrans %}
                 {% endif %}
               </span>
             </div>
           </td>
         </tr>
         <tr id="custom-jumphost-row">
-          <th scope="row">Custom Jumphost</th>
+          <th scope="row">{% trans "Custom Jumphost" %}</th>
           <td>{{ schedule_form.custom_jumphost }}</td>
         </tr>
         <tr>
-          <th scope="row">Last Scanned</th>
+          <th scope="row">{% trans "Last Scanned" %}</th>
           <td>
             {% if scan_result and scan_result.last_scanned %}
-              {{ scan_result.last_scanned|timesince }} ago
+              {% blocktrans trimmed with age=scan_result.last_scanned|timesince context "elapsed time" %}{{ age }} ago{% endblocktrans %}
             {% else %}
-              <span class="text-muted">Never</span>
+              <span class="text-muted">{% trans "Never" context "last occurrence" %}</span>
             {% endif %}
           </td>
         </tr>
         <tr>
-          <th scope="row">Next Scan</th>
+          <th scope="row">{% trans "Next Scan" %}</th>
           <td>
             {% if scan_result and scan_result.next_scan_at %}
               {% now "U" as now_ts %}
               <span class="badge text-bg-primary">
                 <span class="mdi mdi-clock-outline"></span>
-                in {{ scan_result.next_scan_at|timeuntil }}
+                {% blocktrans trimmed with delta=scan_result.next_scan_at|timeuntil context "time until" %}in {{ delta }}{% endblocktrans %}
               </span>
               <span class="text-muted small ms-1">{{ scan_result.next_scan_at }}</span>
             {% else %}
-              <span class="text-muted">Not scheduled</span>
+              <span class="text-muted">{% trans "Not scheduled" %}</span>
             {% endif %}
           </td>
         </tr>
         <tr>
-          <th scope="row">Last Discovered</th>
+          <th scope="row">{% trans "Last Discovered" %}</th>
           <td>
             {% if scan_result and scan_result.last_discovered %}
-              {{ scan_result.last_discovered|timesince }} ago
+              {% blocktrans trimmed with age=scan_result.last_discovered|timesince context "elapsed time" %}{{ age }} ago{% endblocktrans %}
             {% else %}
-              <span class="text-muted">Never</span>
+              <span class="text-muted">{% trans "Never" context "last occurrence" %}</span>
             {% endif %}
           </td>
         </tr>
         <tr>
-          <th scope="row">Next Discover</th>
+          <th scope="row">{% trans "Next Discover" %}</th>
           <td>
             {% if scan_result and scan_result.next_discover_at %}
               <span class="badge text-bg-primary">
                 <span class="mdi mdi-clock-outline"></span>
-                in {{ scan_result.next_discover_at|timeuntil }}
+                {% blocktrans trimmed with delta=scan_result.next_discover_at|timeuntil context "time until" %}in {{ delta }}{% endblocktrans %}
               </span>
               <span class="text-muted small ms-1">{{ scan_result.next_discover_at }}</span>
             {% else %}
-              <span class="text-muted">Not scheduled</span>
+              <span class="text-muted">{% trans "Not scheduled" %}</span>
             {% endif %}
           </td>
         </tr>
         {% if scan_result %}
         <tr>
-          <th scope="row">Scan Summary</th>
+          <th scope="row">{% trans "Scan Summary" %}</th>
           <td>
-            <span class="badge text-bg-success">{{ scan_result.hosts_up }} up</span>
-            <span class="badge text-bg-danger">{{ scan_result.hosts_down }} down</span>
+            <span class="badge text-bg-success">{% blocktrans trimmed with n=scan_result.hosts_up context "scan summary" %}{{ n }} up{% endblocktrans %}</span>
+            <span class="badge text-bg-danger">{% blocktrans trimmed with n=scan_result.hosts_down context "scan summary" %}{{ n }} down{% endblocktrans %}</span>
             {% if scan_result.hosts_new %}
-              <span class="badge text-bg-info">{{ scan_result.hosts_new }} new</span>
+              <span class="badge text-bg-info">{% blocktrans trimmed with n=scan_result.hosts_new context "scan summary" %}{{ n }} new{% endblocktrans %}</span>
             {% endif %}
             {% if scan_result.hosts_stale %}
-              <span class="badge" style="background-color:#e67e22;color:#fff;">{{ scan_result.hosts_stale }} stale</span>
+              <span class="badge" style="background-color:#e67e22;color:#fff;">{% blocktrans trimmed with n=scan_result.hosts_stale context "scan summary" %}{{ n }} stale{% endblocktrans %}</span>
             {% endif %}
             {% if scan_result.hosts_skipped %}
-              <span class="badge text-bg-warning">{{ scan_result.hosts_skipped }} skipped</span>
+              <span class="badge text-bg-warning">{% blocktrans trimmed with n=scan_result.hosts_skipped context "scan summary" %}{{ n }} skipped{% endblocktrans %}</span>
             {% endif %}
-            <span class="text-muted ms-1">/ {{ scan_result.total_hosts }} total</span>
+            <span class="text-muted ms-1">{% blocktrans trimmed with n=scan_result.total_hosts context "scan summary" %}/ {{ n }} total{% endblocktrans %}</span>
           </td>
         </tr>
         {% endif %}
       </table>
+      {% if can_edit_schedule %}
       <div class="card-footer text-end">
         <button type="submit" class="btn btn-sm btn-primary">
-          <span class="mdi mdi-content-save"></span> Save Schedule
+          <span class="mdi mdi-content-save"></span> {% trans "Save Schedule" %}
         </button>
       </div>
+      {% endif %}
     </form>
   </div>
 </div>
@@ -239,8 +252,8 @@
   {% render_table table %}
 {% else %}
   <div class="alert alert-info">
-    No ping results yet. Click <strong>Ping All IPs</strong> to scan existing IPs
-    or <strong>Discover New IPs</strong> to find new hosts.
+    {% trans "No ping results yet." %}{% if can_monitor %} {% blocktrans trimmed %}Click <strong>Ping All IPs</strong> to scan existing IPs.{% endblocktrans %}{% endif %}
+    {% if can_discover %}{% blocktrans trimmed %}Click <strong>Discover New IPs</strong> to find new hosts.{% endblocktrans %}{% endif %}
   </div>
 {% endif %}
 {% endblock %}

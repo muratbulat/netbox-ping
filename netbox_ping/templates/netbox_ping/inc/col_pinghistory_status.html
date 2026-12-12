@@ -1,0 +1,6 @@
+{% load i18n %}
+{% if record.is_reachable %}
+    <span class="badge text-bg-success">{% trans "Up" context "ping status" %}</span>
+{% else %}
+    <span class="badge text-bg-danger">{% trans "Down" context "ping status" %}</span>
+{% endif %}

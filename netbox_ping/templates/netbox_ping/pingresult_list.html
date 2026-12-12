@@ -1,30 +1,31 @@
 {% extends 'generic/object_list.html' %}
+{% load i18n %}
 
 {% block extra_controls %}
-  <div class="btn-group" role="group" aria-label="Quick filters">
+  <div class="btn-group" role="group" aria-label="{% trans "Quick filters" %}">
     <a href="{% url 'plugins:netbox_ping:pingresult_list' %}"
        class="btn btn-sm {% if not request.GET.is_reachable and not request.GET.is_stale and not request.GET.is_skipped and not request.GET.is_new %}btn-primary{% else %}btn-outline-secondary{% endif %}">
-      All
+      {% trans "All" context "quick filter" %}
     </a>
     <a href="{% url 'plugins:netbox_ping:pingresult_list' %}?is_new=true"
        class="btn btn-sm {% if request.GET.is_new == 'true' %}btn-info{% else %}btn-outline-info{% endif %}">
-      <span class="mdi mdi-new-box"></span> New
+      <span class="mdi mdi-new-box"></span> {% trans "New" context "ping status" %}
     </a>
     <a href="{% url 'plugins:netbox_ping:pingresult_list' %}?is_reachable=true&is_stale=false&is_new=false"
        class="btn btn-sm {% if request.GET.is_reachable == 'true' and request.GET.is_new == 'false' %}btn-success{% else %}btn-outline-success{% endif %}">
-      <span class="mdi mdi-check-circle"></span> Up
+      <span class="mdi mdi-check-circle"></span> {% trans "Up" context "ping status" %}
     </a>
     <a href="{% url 'plugins:netbox_ping:pingresult_list' %}?is_reachable=false&is_stale=false"
        class="btn btn-sm {% if request.GET.is_reachable == 'false' and request.GET.is_stale == 'false' %}btn-danger{% else %}btn-outline-danger{% endif %}">
-      <span class="mdi mdi-close-circle"></span> Down
+      <span class="mdi mdi-close-circle"></span> {% trans "Down" context "ping status" %}
     </a>
     <a href="{% url 'plugins:netbox_ping:pingresult_list' %}?is_stale=true"
        class="btn btn-sm {% if request.GET.is_stale == 'true' %}btn-warning{% else %}btn-outline-warning{% endif %}">
-      <span class="mdi mdi-clock-alert"></span> Stale
+      <span class="mdi mdi-clock-alert"></span> {% trans "Stale" context "ping status" %}
     </a>
     <a href="{% url 'plugins:netbox_ping:pingresult_list' %}?is_skipped=true"
        class="btn btn-sm {% if request.GET.is_skipped == 'true' %}btn-secondary{% else %}btn-outline-secondary{% endif %}">
-      <span class="mdi mdi-skip-next"></span> Skipped
+      <span class="mdi mdi-skip-next"></span> {% trans "Skipped" context "ping status" %}
     </a>
   </div>
 {% endblock %}

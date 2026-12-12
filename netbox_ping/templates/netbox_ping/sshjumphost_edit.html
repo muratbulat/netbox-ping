@@ -1,10 +1,11 @@
 {% extends 'base/layout.html' %}
 {% load helpers %}
+{% load i18n %}
 
-{% block title %}{% if object %}Edit SSH Jumphost: {{ object.name }}{% else %}Add SSH Jumphost{% endif %}{% endblock %}
+{% block title %}{% if object %}{% blocktrans trimmed with name=object.name %}Edit SSH Jumphost: {{ name }}{% endblocktrans %}{% else %}{% trans "Add SSH Jumphost" %}{% endif %}{% endblock %}
 
 {% block header %}
-  <h1>{% if object %}Edit SSH Jumphost: {{ object.name }}{% else %}Add SSH Jumphost{% endif %}</h1>
+  <h1>{% if object %}{% blocktrans trimmed with name=object.name %}Edit SSH Jumphost: {{ name }}{% endblocktrans %}{% else %}{% trans "Add SSH Jumphost" %}{% endif %}</h1>
 {% endblock %}
 
 {% block content %}
@@ -28,10 +29,10 @@
           {% endfor %}
           <div class="text-end">
             <a href="{% url 'plugins:netbox_ping:sshjumphost_list' %}" class="btn btn-secondary me-2">
-              Cancel
+              {% trans "Cancel" %}
             </a>
             <button type="submit" class="btn btn-primary">
-              <span class="mdi mdi-content-save"></span> Save
+              <span class="mdi mdi-content-save"></span> {% trans "Save" %}
             </button>
           </div>
         </form>
@@ -41,13 +42,13 @@
   <div class="col-md-4">
     <div class="card">
       <h5 class="card-header">
-        <span class="mdi mdi-information-outline"></span> Notes
+        <span class="mdi mdi-information-outline"></span> {% trans "Notes" %}
       </h5>
       <div class="card-body">
         <ul class="mb-0 small text-muted">
-          <li><strong>Key File</strong> — absolute path to the private key on the server running NetBox (e.g. <code>/opt/netbox/.ssh/id_ed25519</code>)</li>
-          <li><strong>Known Hosts File</strong> — leave blank to skip host key verification (useful for first-time setup; not recommended for production)</li>
-          <li>The NetBox RQ worker process must have read access to the key file</li>
+          <li>{% blocktrans trimmed %}<strong>Key File</strong> — absolute path to the private key on the server running NetBox (e.g. <code>/opt/netbox/.ssh/id_ed25519</code>){% endblocktrans %}</li>
+          <li>{% blocktrans trimmed %}<strong>Known Hosts File</strong> — leave blank to skip host key verification (useful for first-time setup; not recommended for production){% endblocktrans %}</li>
+          <li>{% trans "The NetBox RQ worker process must have read access to the key file" %}</li>
         </ul>
       </div>
     </div>

@@ -1,44 +1,45 @@
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
-from django.db import models
+from django.db import models, transaction
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _, pgettext_lazy
 from netbox.models import NetBoxModel
 
 
 INTERVAL_CHOICES = [
-    (0, 'Disabled'),
-    (5, 'Every 5 minutes'),
-    (15, 'Every 15 minutes'),
-    (30, 'Every 30 minutes'),
-    (60, 'Hourly'),
-    (360, 'Every 6 hours'),
-    (720, 'Every 12 hours'),
-    (1440, 'Daily'),
-    (10080, 'Weekly'),
+    (0, pgettext_lazy('schedule interval', 'Disabled')),
+    (5, _('Every 5 minutes')),
+    (15, _('Every 15 minutes')),
+    (30, _('Every 30 minutes')),
+    (60, _('Hourly')),
+    (360, _('Every 6 hours')),
+    (720, _('Every 12 hours')),
+    (1440, _('Daily')),
+    (10080, _('Weekly')),
 ]
 
 DIGEST_INTERVAL_CHOICES = [
-    (0, 'Disabled'),
-    (60, 'Hourly'),
-    (360, 'Every 6 hours'),
-    (720, 'Every 12 hours'),
-    (1440, 'Daily'),
-    (10080, 'Weekly'),
+    (0, pgettext_lazy('schedule interval', 'Disabled')),
+    (60, _('Hourly')),
+    (360, _('Every 6 hours')),
+    (720, _('Every 12 hours')),
+    (1440, _('Daily')),
+    (10080, _('Weekly')),
 ]
 
 SCAN_EVENT_TYPE_CHOICES = [
-    ('ip_went_down', 'IP Went Down'),
-    ('ip_came_up', 'IP Came Up'),
-    ('ip_discovered', 'IP Discovered'),
-    ('dns_changed', 'DNS Changed'),
-    ('ip_went_stale', 'IP Went Stale'),
-    ('ip_removed_stale', 'Stale IP Removed'),
+    ('ip_went_down', _('IP Went Down')),
+    ('ip_came_up', _('IP Came Up')),
+    ('ip_discovered', _('IP Discovered')),
+    ('dns_changed', _('DNS Changed')),
+    ('ip_went_stale', _('IP Went Stale')),
+    ('ip_removed_stale', _('Stale IP Removed')),
 ]
 
 STALE_MODE_CHOICES = [
-    ('follow_global', 'Follow Global'),
-    ('exclude', 'Exclude'),
+    ('follow_global', _('Follow Global')),
+    ('exclude', _('Exclude')),
 ]
 
 
@@ -52,61 +53,61 @@ class PingResult(NetBoxModel):
     )
     is_reachable = models.BooleanField(
         default=False,
-        verbose_name='Reachable',
+        verbose_name=_('Reachable'),
     )
     is_skipped = models.BooleanField(
         default=False,
-        verbose_name='Skipped',
-        help_text='IP was skipped during scan (e.g. reserved status)',
+        verbose_name=_('Skipped'),
+        help_text=_('IP was skipped during scan (e.g. reserved status)'),
     )
     last_seen = models.DateTimeField(
         blank=True,
         null=True,
-        verbose_name='Last Seen',
-        help_text='Last time this IP responded to ping',
+        verbose_name=_('Last Seen'),
+        help_text=_('Last time this IP responded to ping'),
     )
     response_time_ms = models.FloatField(
         blank=True,
         null=True,
-        verbose_name='RTT (ms)',
+        verbose_name=_('RTT (ms)'),
     )
     dns_name = models.CharField(
         max_length=255,
         blank=True,
         default='',
-        verbose_name='DNS Name',
+        verbose_name=_('DNS Name'),
     )
     last_checked = models.DateTimeField(
         blank=True,
         null=True,
-        verbose_name='Last Checked',
+        verbose_name=_('Last Checked'),
     )
     consecutive_down_count = models.IntegerField(
         default=0,
-        verbose_name='Consecutive Down Count',
-        help_text='Number of consecutive scans where this IP was unreachable',
+        verbose_name=_('Consecutive Down Count'),
+        help_text=_('Number of consecutive scans where this IP was unreachable'),
     )
     is_stale = models.BooleanField(
         default=False,
-        verbose_name='Stale',
-        help_text='IP has been unreachable beyond the configured stale threshold',
+        verbose_name=pgettext_lazy('ping status', 'Stale'),
+        help_text=_('IP has been unreachable beyond the configured stale threshold'),
     )
     is_new = models.BooleanField(
         default=False,
-        verbose_name='New',
-        help_text='IP was recently auto-discovered',
+        verbose_name=_('New'),
+        help_text=_('IP was recently auto-discovered'),
     )
     discovered_at = models.DateTimeField(
         blank=True,
         null=True,
-        verbose_name='Discovered At',
-        help_text='When this IP was first auto-discovered',
+        verbose_name=_('Discovered At'),
+        help_text=_('When this IP was first auto-discovered'),
     )
     uptime_reset_at = models.DateTimeField(
         blank=True,
         null=True,
-        verbose_name='Uptime Reset At',
-        help_text=(
+        verbose_name=_('Uptime Reset At'),
+        help_text=_(
             'When uptime statistics were last reset. Ping history '
             'before this timestamp is preserved but excluded from '
             'uptime calculations. Used when an IP is reassigned.'
@@ -115,8 +116,8 @@ class PingResult(NetBoxModel):
 
     class Meta:
         ordering = ['-last_checked']
-        verbose_name = 'Ping Result'
-        verbose_name_plural = 'Ping Results'
+        verbose_name = _('Ping Result')
+        verbose_name_plural = _('Ping Results')
 
     def __str__(self):
         if self.is_skipped:
@@ -250,42 +251,42 @@ class SubnetScanResult(NetBoxModel):
     last_scanned = models.DateTimeField(
         blank=True,
         null=True,
-        verbose_name='Last Scanned',
+        verbose_name=_('Last Scanned'),
     )
     last_discovered = models.DateTimeField(
         blank=True,
         null=True,
-        verbose_name='Last Discovered',
+        verbose_name=_('Last Discovered'),
     )
     next_scan_at = models.DateTimeField(
         blank=True,
         null=True,
-        verbose_name='Next Scan At',
-        help_text='When this prefix is next scheduled to be auto-scanned',
+        verbose_name=_('Next Scan At'),
+        help_text=_('When this prefix is next scheduled to be auto-scanned'),
     )
     next_discover_at = models.DateTimeField(
         blank=True,
         null=True,
-        verbose_name='Next Discover At',
-        help_text='When this prefix is next scheduled to be auto-discovered',
+        verbose_name=_('Next Discover At'),
+        help_text=_('When this prefix is next scheduled to be auto-discovered'),
     )
     scan_job_id = models.IntegerField(
         blank=True,
         null=True,
-        verbose_name='Scan Job ID',
-        help_text='PK of the currently scheduled PrefixScanJob (used for deduplication)',
+        verbose_name=_('Scan Job ID'),
+        help_text=_('PK of the currently scheduled PrefixScanJob (used for deduplication)'),
     )
     discover_job_id = models.IntegerField(
         blank=True,
         null=True,
-        verbose_name='Discover Job ID',
-        help_text='PK of the currently scheduled PrefixDiscoverJob (used for deduplication)',
+        verbose_name=_('Discover Job ID'),
+        help_text=_('PK of the currently scheduled PrefixDiscoverJob (used for deduplication)'),
     )
 
     class Meta:
         ordering = ['-last_scanned']
-        verbose_name = 'Subnet Scan Result'
-        verbose_name_plural = 'Subnet Scan Results'
+        verbose_name = _('Subnet Scan Result')
+        verbose_name_plural = _('Subnet Scan Results')
 
     def __str__(self):
         return f'{self.prefix} — {self.hosts_up}/{self.total_hosts} up'
@@ -315,8 +316,8 @@ class PingHistory(NetBoxModel):
 
     class Meta:
         ordering = ['-checked_at']
-        verbose_name = 'Ping History'
-        verbose_name_plural = 'Ping History'
+        verbose_name = _('Ping History')
+        verbose_name_plural = _('Ping History')
         indexes = [
             models.Index(fields=['ip_address', '-checked_at']),
         ]
@@ -346,8 +347,8 @@ class DnsHistory(models.Model):
 
     class Meta:
         ordering = ['-changed_at']
-        verbose_name = 'DNS History'
-        verbose_name_plural = 'DNS History'
+        verbose_name = _('DNS History')
+        verbose_name_plural = _('DNS History')
         indexes = [
             models.Index(fields=['ip_address', '-changed_at']),
         ]
@@ -377,23 +378,23 @@ class UptimeReset(models.Model):
         null=True,
         blank=True,
         related_name='netbox_ping_uptime_resets',
-        verbose_name='Reset By',
+        verbose_name=_('Reset By'),
     )
-    reset_at = models.DateTimeField(auto_now_add=True, verbose_name='Reset At')
+    reset_at = models.DateTimeField(auto_now_add=True, verbose_name=_('Reset At'))
     reason = models.TextField(
-        verbose_name='Reason',
-        help_text='Required — explains why the reset was performed (audit trail)',
+        verbose_name=_('Reason'),
+        help_text=_('Required — explains why the reset was performed (audit trail)'),
     )
     previous_reset_at = models.DateTimeField(
         null=True,
         blank=True,
-        verbose_name='Previous Reset',
-        help_text='The uptime_reset_at value that was replaced (may be null)',
+        verbose_name=_('Previous Reset'),
+        help_text=_('The uptime_reset_at value that was replaced (may be null)'),
     )
     ping_count_at_reset = models.IntegerField(
         default=0,
-        verbose_name='Ping Count At Reset',
-        help_text='Number of PingHistory records for this IP at reset time',
+        verbose_name=_('Ping Count At Reset'),
+        help_text=_('Number of PingHistory records for this IP at reset time'),
     )
     uptime_24h_at_reset = models.FloatField(null=True, blank=True)
     uptime_7d_at_reset = models.FloatField(null=True, blank=True)
@@ -402,8 +403,8 @@ class UptimeReset(models.Model):
 
     class Meta:
         ordering = ['-reset_at']
-        verbose_name = 'Uptime Reset'
-        verbose_name_plural = 'Uptime Resets'
+        verbose_name = _('Uptime Reset')
+        verbose_name_plural = _('Uptime Resets')
         indexes = [
             models.Index(fields=['ip_address', '-reset_at']),
         ]
@@ -440,8 +441,8 @@ class ScanEvent(models.Model):
 
     class Meta:
         ordering = ['-created_at']
-        verbose_name = 'Scan Event'
-        verbose_name_plural = 'Scan Events'
+        verbose_name = _('Scan Event')
+        verbose_name_plural = _('Scan Events')
         indexes = [
             models.Index(fields=['digest_sent', '-created_at']),
         ]
@@ -459,12 +460,12 @@ class SSHJumpHost(models.Model):
     username = models.CharField(max_length=64)
     key_file = models.CharField(
         max_length=512,
-        help_text='Absolute path to private key on the NetBox host',
+        help_text=_('Absolute path to private key on the NetBox host'),
     )
     known_hosts_file = models.CharField(
         max_length=512,
         blank=True,
-        help_text='Leave blank to skip host key checking',
+        help_text=_('Leave blank to skip host key checking'),
     )
     description = models.TextField(blank=True)
 
@@ -475,172 +476,183 @@ class SSHJumpHost(models.Model):
         ordering = ['name']
 
 
+# Boundary used when an administrator explicitly asks for the unsent history to be delivered.
+DIGEST_BACKLOG_SINCE = datetime(1970, 1, 1, tzinfo=UTC)
+
+
 class PluginSettings(models.Model):
     """Singleton model for plugin DNS configuration."""
 
     dns_server1 = models.CharField(
         max_length=255, blank=True, default='',
-        verbose_name='Primary DNS Server',
+        verbose_name=_('Primary DNS Server'),
     )
     dns_server2 = models.CharField(
         max_length=255, blank=True, default='',
-        verbose_name='Secondary DNS Server',
+        verbose_name=_('Secondary DNS Server'),
     )
     dns_server3 = models.CharField(
         max_length=255, blank=True, default='',
-        verbose_name='Tertiary DNS Server',
+        verbose_name=_('Tertiary DNS Server'),
     )
     perform_dns_lookup = models.BooleanField(
         default=True,
-        verbose_name='Perform DNS Lookups',
+        verbose_name=_('Perform DNS Lookups'),
     )
 
     # ── Auto-Scan scheduling ──
     auto_scan_enabled = models.BooleanField(
         default=False,
-        verbose_name='Enable Auto-Scan',
-        help_text='Automatically ping existing IPs in prefixes on a schedule',
+        verbose_name=_('Enable Auto-Scan'),
+        help_text=_('Automatically ping existing IPs in prefixes on a schedule'),
     )
     auto_scan_interval = models.IntegerField(
         default=60,
         choices=INTERVAL_CHOICES,
-        verbose_name='Auto-Scan Interval',
+        verbose_name=_('Auto-Scan Interval'),
     )
     auto_discover_enabled = models.BooleanField(
         default=False,
-        verbose_name='Enable Auto-Discover',
-        help_text='Automatically discover new IPs in prefixes on a schedule',
+        verbose_name=_('Enable Auto-Discover'),
+        help_text=_('Automatically discover new IPs in prefixes on a schedule'),
     )
     auto_discover_interval = models.IntegerField(
         default=1440,
         choices=INTERVAL_CHOICES,
-        verbose_name='Auto-Discover Interval',
+        verbose_name=_('Auto-Discover Interval'),
     )
     max_prefix_size = models.IntegerField(
         default=24,
-        verbose_name='Minimum Prefix Length',
-        help_text='Only auto-scan prefixes with this length or longer (e.g. 24 = /24 and smaller subnets)',
+        verbose_name=_('Minimum Prefix Length'),
+        help_text=_('Only auto-scan prefixes with this length or longer (e.g. 24 = /24 and smaller subnets)'),
     )
     ping_history_max_records = models.IntegerField(
         default=50000,
-        verbose_name='Max Ping History Records',
-        help_text='Maximum number of ping history records to keep (0 = unlimited)',
+        verbose_name=_('Max Ping History Records'),
+        help_text=_('Maximum number of ping history records to keep (0 = unlimited)'),
     )
     ping_concurrency = models.IntegerField(
         default=100,
-        verbose_name='Concurrent Pings',
-        help_text='Number of simultaneous ping threads per scan job (increase if you raised LimitNOFILE for netbox-rq)',
+        verbose_name=_('Concurrent Pings'),
+        help_text=_('Number of simultaneous ping threads per scan job (increase if you raised LimitNOFILE for netbox-rq)'),
     )
     ping_timeout = models.FloatField(
         default=1.0,
-        verbose_name='Ping Timeout (seconds)',
-        help_text='How long to wait for a ping response before marking as down (e.g. 0.5 for LAN, 1.0 for WAN)',
+        verbose_name=_('Ping Timeout (seconds)'),
+        help_text=_('How long to wait for a ping response before marking as down (e.g. 0.5 for LAN, 1.0 for WAN)'),
     )
     ping_count = models.PositiveSmallIntegerField(
         default=2,
-        verbose_name='Ping Count',
-        help_text='Number of ICMP packets per host. Higher values reduce false "down" results on busy networks (default: 2)',
+        verbose_name=_('Ping Count'),
+        help_text=_('Number of ICMP packets per host. Higher values reduce false "down" results on busy networks (default: 2)'),
     )
     skip_reserved_ips = models.BooleanField(
         default=False,
-        verbose_name='Skip Reserved IPs',
-        help_text='Skip pinging IPs with "reserved" status during scans (they will show as Skipped)',
+        verbose_name=_('Skip Reserved IPs'),
+        help_text=_('Skip pinging IPs with "reserved" status during scans (they will show as Skipped)'),
     )
 
     # ── DNS Sync to NetBox ──
     dns_sync_to_netbox = models.BooleanField(
         default=False,
-        verbose_name='Sync DNS to NetBox',
-        help_text='Write resolved DNS names back to the built-in IPAddress dns_name field',
+        verbose_name=_('Sync DNS to NetBox'),
+        help_text=_('Write resolved DNS names back to the built-in IPAddress dns_name field'),
     )
     dns_clear_on_missing = models.BooleanField(
         default=False,
-        verbose_name='Clear DNS on Missing',
-        help_text='Clear IPAddress dns_name when reverse DNS returns empty',
+        verbose_name=_('Clear DNS on Missing'),
+        help_text=_('Clear IPAddress dns_name when reverse DNS returns empty'),
     )
     dns_preserve_if_alive = models.BooleanField(
         default=True,
-        verbose_name='Preserve DNS if Alive',
-        help_text='Keep existing DNS name if host is alive but DNS lookup fails (overrides clear)',
+        verbose_name=_('Preserve DNS if Alive'),
+        help_text=_('Keep existing DNS name if host is alive but DNS lookup fails (overrides clear)'),
     )
 
     # ── Email Notifications ──
     email_notifications_enabled = models.BooleanField(
         default=False,
-        verbose_name='Enable Email Notifications',
-        help_text='Send periodic digest emails summarizing scan results and changes',
+        verbose_name=_('Enable Email Notifications'),
+        help_text=_('Send periodic digest emails summarizing scan results and changes'),
     )
     email_recipients = models.TextField(
         blank=True,
         default='',
-        verbose_name='Email Recipients',
-        help_text='Comma-separated email addresses to receive digest reports',
+        verbose_name=_('Email Recipients'),
+        help_text=_('Comma-separated email addresses to receive digest reports'),
     )
     email_digest_interval = models.IntegerField(
         default=1440,
         choices=DIGEST_INTERVAL_CHOICES,
-        verbose_name='Digest Interval',
-        help_text='How often to send digest emails (0 = disabled)',
+        verbose_name=_('Digest Interval'),
+        help_text=_('How often to send digest emails (0 = disabled)'),
     )
     email_include_details = models.BooleanField(
         default=True,
-        verbose_name='Include Details',
-        help_text='Include per-IP change tables in digest emails',
+        verbose_name=_('Include Details'),
+        help_text=_('Include per-IP change tables in digest emails'),
     )
     email_utilization_threshold = models.IntegerField(
         default=90,
-        verbose_name='Utilization Alert Threshold (%)',
-        help_text='Include prefixes at or above this utilization in digests (0 = disabled)',
+        verbose_name=_('Utilization Alert Threshold (%)'),
+        help_text=_('Include prefixes at or above this utilization in digests (0 = disabled)'),
     )
     email_on_change_only = models.BooleanField(
         default=True,
-        verbose_name='Send on Change Only',
-        help_text='Skip sending digest if there are no events or high-utilization alerts',
+        verbose_name=_('Send on Change Only'),
+        help_text=_('Skip sending digest if there are no events or high-utilization alerts'),
     )
     email_last_digest_sent = models.DateTimeField(
         blank=True,
         null=True,
-        verbose_name='Last Digest Sent',
+        verbose_name=_('Last Digest Sent'),
     )
     next_digest_at = models.DateTimeField(
         blank=True,
         null=True,
-        verbose_name='Next Digest At',
-        help_text='When the next email digest is scheduled to be sent',
+        verbose_name=_('Next Digest At'),
+        help_text=_('When the next email digest is scheduled to be sent'),
+    )
+    # Digests only include events created since this moment; set when notifications are switched on.
+    email_digest_since = models.DateTimeField(
+        blank=True,
+        editable=False,
+        null=True,
+        verbose_name=_('Digest Events Since'),
     )
 
     # ── Stale IP Detection ──
     stale_enabled = models.BooleanField(
         default=False,
-        verbose_name='Enable Stale Tagging',
-        help_text='Mark IPs as stale when they have been unreachable beyond the configured thresholds',
+        verbose_name=_('Enable Stale Tagging'),
+        help_text=_('Mark IPs as stale when they have been unreachable beyond the configured thresholds'),
     )
     stale_scans_threshold = models.IntegerField(
         default=0,
-        verbose_name='Scans Threshold',
-        help_text='Tag IP as stale after this many consecutive failed scans (0 = ignore scan count)',
+        verbose_name=_('Scans Threshold'),
+        help_text=_('Tag IP as stale after this many consecutive failed scans (0 = ignore scan count)'),
     )
     stale_days_threshold = models.IntegerField(
         default=0,
-        verbose_name='Days Threshold',
-        help_text='Tag IP as stale after this many days since last seen online (0 = ignore days)',
+        verbose_name=_('Days Threshold'),
+        help_text=_('Tag IP as stale after this many days since last seen online (0 = ignore days)'),
     )
     stale_remove_enabled = models.BooleanField(
         default=False,
-        verbose_name='Enable Auto-Remove',
-        help_text='Automatically delete IPs from NetBox when they have been offline beyond the remove threshold',
+        verbose_name=_('Enable Auto-Remove'),
+        help_text=_('Automatically delete IPs from NetBox when they have been offline beyond the remove threshold'),
     )
     stale_remove_days = models.IntegerField(
         default=30,
-        verbose_name='Remove After Days',
-        help_text='Delete IP from NetBox after this many days since last seen online',
+        verbose_name=_('Remove After Days'),
+        help_text=_('Delete IP from NetBox after this many days since last seen online'),
     )
 
     # ── SSH Jumphost ──
     ssh_jumphost_enabled = models.BooleanField(
         default=False,
-        verbose_name='Enable SSH Jumphost',
-        help_text='Route pings through an SSH jumphost instead of pinging directly',
+        verbose_name=_('Enable SSH Jumphost'),
+        help_text=_('Route pings through an SSH jumphost instead of pinging directly'),
     )
     default_jumphost = models.ForeignKey(
         'SSHJumpHost',
@@ -648,19 +660,19 @@ class PluginSettings(models.Model):
         blank=True,
         on_delete=models.SET_NULL,
         related_name='+',
-        verbose_name='Default Jumphost',
+        verbose_name=_('Default Jumphost'),
     )
     ssh_fallback_to_local = models.BooleanField(
         default=True,
-        verbose_name='Fallback to Local',
-        help_text='Fall back to local ping if SSH connection fails',
+        verbose_name=_('Fallback to Local'),
+        help_text=_('Fall back to local ping if SSH connection fails'),
     )
 
     # ── New IP Badge ──
     new_ip_days_threshold = models.PositiveIntegerField(
         default=7,
-        verbose_name='New IP Badge Duration (days)',
-        help_text='Show "New" badge on auto-discovered IPs for this many days (0 = disabled)',
+        verbose_name=_('New IP Badge Duration (days)'),
+        help_text=_('Show "New" badge on auto-discovered IPs for this many days (0 = disabled)'),
     )
 
     # ── SLA / Uptime Thresholds (#28) ──
@@ -668,25 +680,25 @@ class PluginSettings(models.Model):
     # Defaults match the original hard-coded tiers: 99.9 / 99.0 / 95.0
     sla_excellent_threshold = models.FloatField(
         default=99.9,
-        verbose_name='SLA Excellent Threshold (%)',
-        help_text='Uptime % at or above this value is shown as green (default: 99.9)',
+        verbose_name=_('SLA Excellent Threshold (%)'),
+        help_text=_('Uptime % at or above this value is shown as green (default: 99.9)'),
     )
     sla_good_threshold = models.FloatField(
         default=99.0,
-        verbose_name='SLA Good Threshold (%)',
-        help_text='Uptime % at or above this value (but below excellent) is shown as blue (default: 99.0)',
+        verbose_name=_('SLA Good Threshold (%)'),
+        help_text=_('Uptime % at or above this value (but below excellent) is shown as blue (default: 99.0)'),
     )
     sla_warning_threshold = models.FloatField(
         default=95.0,
-        verbose_name='SLA Warning Threshold (%)',
-        help_text='Uptime % at or above this value (but below good) is shown as yellow; below this is red (default: 95.0)',
+        verbose_name=_('SLA Warning Threshold (%)'),
+        help_text=_('Uptime % at or above this value (but below good) is shown as yellow; below this is red (default: 95.0)'),
     )
 
     # ── Discover behavior (#30) ──
     discover_inherit_vrf_from_prefix = models.BooleanField(
         default=True,
-        verbose_name='Inherit VRF from Prefix on Discover',
-        help_text=(
+        verbose_name=_('Inherit VRF from Prefix on Discover'),
+        help_text=_(
             'When discovering IPs in a prefix that belongs to a VRF, '
             'create the new IPAddress objects in that same VRF instead '
             'of the global table. Prevents IP duplicates across VRFs.'
@@ -694,15 +706,36 @@ class PluginSettings(models.Model):
     )
 
     class Meta:
-        verbose_name = 'Plugin Settings'
-        verbose_name_plural = 'Plugin Settings'
+        verbose_name = _('Plugin Settings')
+        verbose_name_plural = _('Plugin Settings')
 
     def __str__(self):
-        return 'NetBox Ping Settings'
+        return 'NetBox Ping NG Settings'
+
+    def save(self, *args, **kwargs):
+        update_fields = kwargs.get('update_fields')
+        if update_fields is not None and 'email_notifications_enabled' not in update_fields:
+            return super().save(*args, **kwargs)
+        with transaction.atomic():
+            stored = type(self).objects.select_for_update().filter(pk=self.pk).values(
+                'email_notifications_enabled', 'email_digest_since',
+            ).first()
+            if not self.email_notifications_enabled:
+                since = None
+            elif getattr(self, 'include_backlog', False):
+                since = DIGEST_BACKLOG_SINCE
+            elif stored and stored['email_notifications_enabled'] and stored['email_digest_since']:
+                since = stored['email_digest_since']  # still on: a stale instance must not move the boundary
+            else:
+                since = timezone.now()
+            self.email_digest_since = since
+            if update_fields is not None:
+                kwargs['update_fields'] = {*update_fields, 'email_digest_since'}
+            return super().save(*args, **kwargs)
 
     @classmethod
     def load(cls):
-        obj, _ = cls.objects.get_or_create(pk=1)
+        obj, _created = cls.objects.get_or_create(pk=1)
         return obj
 
     def get_dns_servers(self):
@@ -710,26 +743,26 @@ class PluginSettings(models.Model):
 
 
 PING_MODE_CHOICES = [
-    ('follow_global', 'Follow Global'),
-    ('force_local', 'Force Local Ping'),
-    ('force_ssh', 'Force SSH Jumphost'),
+    ('follow_global', _('Follow Global')),
+    ('force_local', _('Force Local Ping')),
+    ('force_ssh', _('Force SSH Jumphost')),
 ]
 
 SCHEDULE_MODE_CHOICES = [
-    ('follow_global', 'Follow Global'),
-    ('custom_on', 'Custom On'),
-    ('custom_off', 'Custom Off'),
+    ('follow_global', _('Follow Global')),
+    ('custom_on', _('Custom On')),
+    ('custom_off', _('Custom Off')),
 ]
 
 CUSTOM_INTERVAL_CHOICES = [
-    (5, 'Every 5 minutes'),
-    (15, 'Every 15 minutes'),
-    (30, 'Every 30 minutes'),
-    (60, 'Hourly'),
-    (360, 'Every 6 hours'),
-    (720, 'Every 12 hours'),
-    (1440, 'Daily'),
-    (10080, 'Weekly'),
+    (5, _('Every 5 minutes')),
+    (15, _('Every 15 minutes')),
+    (30, _('Every 30 minutes')),
+    (60, _('Hourly')),
+    (360, _('Every 6 hours')),
+    (720, _('Every 12 hours')),
+    (1440, _('Daily')),
+    (10080, _('Weekly')),
 ]
 
 
@@ -745,37 +778,37 @@ class PrefixSchedule(models.Model):
         max_length=20,
         choices=SCHEDULE_MODE_CHOICES,
         default='follow_global',
-        verbose_name='Scan Mode',
+        verbose_name=_('Scan Mode'),
     )
     scan_interval = models.IntegerField(
         default=60,
         choices=CUSTOM_INTERVAL_CHOICES,
-        verbose_name='Scan Interval',
+        verbose_name=_('Scan Interval'),
     )
     discover_mode = models.CharField(
         max_length=20,
         choices=SCHEDULE_MODE_CHOICES,
         default='follow_global',
-        verbose_name='Discover Mode',
+        verbose_name=_('Discover Mode'),
     )
     discover_interval = models.IntegerField(
         default=1440,
         choices=CUSTOM_INTERVAL_CHOICES,
-        verbose_name='Discover Interval',
+        verbose_name=_('Discover Interval'),
     )
     stale_mode = models.CharField(
         max_length=20,
         choices=STALE_MODE_CHOICES,
         default='follow_global',
-        verbose_name='Stale Detection',
-        help_text='Follow global stale settings or exclude this prefix from stale tagging and auto-removal',
+        verbose_name=_('Stale Detection'),
+        help_text=_('Follow global stale settings or exclude this prefix from stale tagging and auto-removal'),
     )
     ping_mode = models.CharField(
         max_length=20,
         choices=PING_MODE_CHOICES,
         default='follow_global',
-        verbose_name='Ping Mode',
-        help_text='Follow global jumphost setting, force local ping, or force a specific SSH jumphost',
+        verbose_name=_('Ping Mode'),
+        help_text=_('Follow global jumphost setting, force local ping, or force a specific SSH jumphost'),
     )
     custom_jumphost = models.ForeignKey(
         'SSHJumpHost',
@@ -783,12 +816,12 @@ class PrefixSchedule(models.Model):
         blank=True,
         on_delete=models.SET_NULL,
         related_name='+',
-        help_text='Used when Ping Mode is Force SSH Jumphost',
+        help_text=_('Used when Ping Mode is Force SSH Jumphost'),
     )
 
     class Meta:
-        verbose_name = 'Prefix Schedule'
-        verbose_name_plural = 'Prefix Schedules'
+        verbose_name = _('Prefix Schedule')
+        verbose_name_plural = _('Prefix Schedules')
 
     def __str__(self):
         return f'Schedule for {self.prefix}'

@@ -1,31 +1,9 @@
 import django_tables2 as tables
+from django.utils.translation import gettext_lazy as _
 from netbox.tables import NetBoxTable, columns
 from utilities.tables import register_table_column
 from ipam.tables import IPAddressTable, AnnotatedIPAddressTable, PrefixTable
 from .models import PingResult, PingHistory, SubnetScanResult, DnsHistory
-
-
-PINGRESULT_STATUS_TEMPLATE = '''
-{% if record.is_skipped %}
-    <span class="badge text-bg-warning">Skipped</span>
-{% elif record.is_stale %}
-    <span class="badge" style="background-color:#e67e22;color:#fff;">Stale</span>
-{% elif record.is_reachable %}
-    <span class="badge text-bg-success">Up</span>
-{% else %}
-    <span class="badge text-bg-danger">Down</span>
-{% endif %}
-{% if record.is_new %}
-    <span class="badge text-bg-info">New</span>
-{% endif %}
-'''
-
-PINGRESULT_HISTORY_TEMPLATE = '''
-<a href="{% url 'plugins:netbox_ping:pinghistory_list' %}?ip_address={{ record.ip_address_id }}"
-   class="btn btn-sm btn-outline-secondary" title="View history">
-    <span class="mdi mdi-history"></span>
-</a>
-'''
 
 
 def _uptime_cell(value, record):
@@ -42,51 +20,51 @@ class PingResultTable(NetBoxTable):
 
     ip_address = tables.Column(
         linkify=True,
-        verbose_name='IP Address',
+        verbose_name=_('IP Address'),
     )
     status = columns.TemplateColumn(
-        template_code=PINGRESULT_STATUS_TEMPLATE,
-        verbose_name='Status',
+        template_name='netbox_ping/inc/col_pingresult_status.html',
+        verbose_name=_('Status'),
         order_by='is_reachable',
     )
     response_time_ms = tables.Column(
-        verbose_name='RTT (ms)',
+        verbose_name=_('RTT (ms)'),
     )
     dns_name = tables.Column(
-        verbose_name='DNS Name',
+        verbose_name=_('DNS Name'),
     )
     consecutive_down_count = tables.Column(
-        verbose_name='Down Count',
+        verbose_name=_('Down Count'),
     )
     last_seen = tables.DateTimeColumn(
-        verbose_name='Last Seen',
+        verbose_name=_('Last Seen'),
     )
     last_checked = tables.DateTimeColumn(
-        verbose_name='Last Checked',
+        verbose_name=_('Last Checked'),
     )
     uptime_24h = tables.Column(
         accessor='uptime_24h',
-        verbose_name='Uptime 24h',
+        verbose_name=_('Uptime 24h'),
         orderable=False,
     )
     uptime_7d = tables.Column(
         accessor='uptime_7d',
-        verbose_name='Uptime 7d',
+        verbose_name=_('Uptime 7d'),
         orderable=False,
     )
     uptime_30d = tables.Column(
         accessor='uptime_30d',
-        verbose_name='Uptime 30d',
+        verbose_name=_('Uptime 30d'),
         orderable=False,
     )
     uptime_all_time = tables.Column(
         accessor='uptime_all_time',
-        verbose_name='Uptime All-time',
+        verbose_name=_('Uptime All-time'),
         orderable=False,
     )
     history = columns.TemplateColumn(
-        template_code=PINGRESULT_HISTORY_TEMPLATE,
-        verbose_name='History',
+        template_name='netbox_ping/inc/col_history_button.html',
+        verbose_name=_('History'),
         orderable=False,
     )
     actions = columns.ActionsColumn(
@@ -121,35 +99,26 @@ class PingResultTable(NetBoxTable):
         )
 
 
-PINGHISTORY_STATUS_TEMPLATE = '''
-{% if record.is_reachable %}
-    <span class="badge text-bg-success">Up</span>
-{% else %}
-    <span class="badge text-bg-danger">Down</span>
-{% endif %}
-'''
-
-
 class PingHistoryTable(NetBoxTable):
     """Table for the PingHistory list view."""
 
     ip_address = tables.Column(
         linkify=True,
-        verbose_name='IP Address',
+        verbose_name=_('IP Address'),
     )
     checked_at = tables.DateTimeColumn(
-        verbose_name='Checked At',
+        verbose_name=_('Checked At'),
     )
     status = columns.TemplateColumn(
-        template_code=PINGHISTORY_STATUS_TEMPLATE,
-        verbose_name='Status',
+        template_name='netbox_ping/inc/col_pinghistory_status.html',
+        verbose_name=_('Status'),
         order_by='is_reachable',
     )
     response_time_ms = tables.Column(
-        verbose_name='RTT (ms)',
+        verbose_name=_('RTT (ms)'),
     )
     dns_name = tables.Column(
-        verbose_name='DNS Name',
+        verbose_name=_('DNS Name'),
     )
     actions = columns.ActionsColumn(
         actions=('delete',),
@@ -172,18 +141,18 @@ class SubnetScanResultTable(NetBoxTable):
 
     prefix = tables.Column(
         linkify=True,
-        verbose_name='Prefix',
+        verbose_name=_('Prefix'),
     )
-    total_hosts = tables.Column(verbose_name='Total Hosts')
-    hosts_up = tables.Column(verbose_name='Hosts Up')
-    hosts_down = tables.Column(verbose_name='Hosts Down')
-    hosts_skipped = tables.Column(verbose_name='Hosts Skipped')
-    hosts_stale = tables.Column(verbose_name='Hosts Stale')
-    hosts_new = tables.Column(verbose_name='Hosts New')
-    last_scanned = tables.DateTimeColumn(verbose_name='Last Scanned')
-    last_discovered = tables.DateTimeColumn(verbose_name='Last Discovered')
-    next_scan_at = tables.DateTimeColumn(verbose_name='Next Scan')
-    next_discover_at = tables.DateTimeColumn(verbose_name='Next Discover')
+    total_hosts = tables.Column(verbose_name=_('Total Hosts'))
+    hosts_up = tables.Column(verbose_name=_('Hosts Up'))
+    hosts_down = tables.Column(verbose_name=_('Hosts Down'))
+    hosts_skipped = tables.Column(verbose_name=_('Hosts Skipped'))
+    hosts_stale = tables.Column(verbose_name=_('Hosts Stale'))
+    hosts_new = tables.Column(verbose_name=_('Hosts New'))
+    last_scanned = tables.DateTimeColumn(verbose_name=_('Last Scanned'))
+    last_discovered = tables.DateTimeColumn(verbose_name=_('Last Discovered'))
+    next_scan_at = tables.DateTimeColumn(verbose_name=_('Next Scan'))
+    next_discover_at = tables.DateTimeColumn(verbose_name=_('Next Discover'))
     actions = columns.ActionsColumn(
         actions=('delete',),
     )
@@ -204,9 +173,9 @@ class SubnetScanResultTable(NetBoxTable):
 class DnsHistoryTable(tables.Table):
     """Table for DNS change history on the IP address ping tab."""
 
-    changed_at = tables.DateTimeColumn(verbose_name='Changed At')
-    old_dns_name = tables.Column(verbose_name='Old DNS Name')
-    new_dns_name = tables.Column(verbose_name='New DNS Name')
+    changed_at = tables.DateTimeColumn(verbose_name=_('Changed At'))
+    old_dns_name = tables.Column(verbose_name=_('Old DNS Name'))
+    new_dns_name = tables.Column(verbose_name=_('New DNS Name'))
 
     class Meta:
         model = DnsHistory
@@ -216,50 +185,12 @@ class DnsHistoryTable(tables.Table):
 
 # ─── Register extra columns on core NetBox tables ────────────
 
-PING_STATUS_TEMPLATE = '''
-{% if record.ping_result %}
-    {% if record.ping_result.is_skipped %}
-        <span class="badge text-bg-warning">Skipped</span>
-    {% elif record.ping_result.is_stale %}
-        <span class="badge" style="background-color:#e67e22;color:#fff;">Stale</span>
-    {% elif record.ping_result.is_reachable %}
-        <span class="badge text-bg-success">Up</span>
-    {% else %}
-        <span class="badge text-bg-danger">Down</span>
-    {% endif %}
-    {% if record.ping_result.is_new %}
-        <span class="badge text-bg-info">New</span>
-    {% endif %}
-{% else %}
-    <span class="text-muted">&mdash;</span>
-{% endif %}
-'''
-
-SCAN_STATUS_TEMPLATE = '''
-{% if record.scan_result %}
-    <span class="badge text-bg-info">
-        {{ record.scan_result.hosts_up }}/{{ record.scan_result.total_hosts }} up
-    </span>
-    {% if record.scan_result.hosts_new %}
-        <span class="badge text-bg-info">{{ record.scan_result.hosts_new }} new</span>
-    {% endif %}
-    {% if record.scan_result.hosts_stale %}
-        <span class="badge" style="background-color:#e67e22;color:#fff;">{{ record.scan_result.hosts_stale }} stale</span>
-    {% endif %}
-    {% if record.scan_result.hosts_skipped %}
-        <span class="badge text-bg-warning">{{ record.scan_result.hosts_skipped }} skipped</span>
-    {% endif %}
-{% else %}
-    <span class="text-muted">&mdash;</span>
-{% endif %}
-'''
-
 # Ping status on IPAddress tables (both base and annotated variants)
 for ip_table in (IPAddressTable, AnnotatedIPAddressTable):
     register_table_column(
         columns.TemplateColumn(
-            template_code=PING_STATUS_TEMPLATE,
-            verbose_name='Ping Status',
+            template_name='netbox_ping/inc/col_ip_ping_status.html',
+            verbose_name=_('Ping Status'),
             order_by='ping_result__is_reachable',
         ),
         'ping_status',
@@ -269,8 +200,8 @@ for ip_table in (IPAddressTable, AnnotatedIPAddressTable):
 # Scan status on Prefix table
 register_table_column(
     columns.TemplateColumn(
-        template_code=SCAN_STATUS_TEMPLATE,
-        verbose_name='Ping Status',
+        template_name='netbox_ping/inc/col_prefix_scan_status.html',
+        verbose_name=_('Ping Status'),
         order_by='scan_result__hosts_up',
     ),
     'ping_status',

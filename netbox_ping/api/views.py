@@ -1,25 +1,72 @@
+from django.shortcuts import get_object_or_404
 from django.utils import timezone
-from rest_framework import status, viewsets, mixins
+from django.utils.translation import gettext as _
+from ipam.models import IPAddress, Prefix
+from netbox.api.authentication import TokenPermissions
+from netbox.api.viewsets import NetBoxModelViewSet
+from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import MethodNotAllowed
 from rest_framework.response import Response
 
-from netbox.api.viewsets import NetBoxModelViewSet
-from ..models import PingResult, PingHistory, SubnetScanResult, UptimeReset
-from ..filtersets import PingResultFilterSet, PingHistoryFilterSet, SubnetScanResultFilterSet
+from ..filtersets import (
+    PingHistoryFilterSet,
+    PingResultFilterSet,
+    SubnetScanResultFilterSet,
+)
+from ..models import PingHistory, PingResult, SubnetScanResult, UptimeReset
 from .serializers import (
-    PingResultSerializer,
     PingHistorySerializer,
+    PingResultSerializer,
     SubnetScanResultSerializer,
     UptimeResetSerializer,
 )
 
 
-class PingResultViewSet(NetBoxModelViewSet):
+class ReadDeleteModelViewSet(NetBoxModelViewSet):
+    """Monitoring data is produced by background jobs: the API is read + delete only.
+
+    Create and update are rejected (405) so API clients cannot fabricate ping/SLA data.
+    NetBoxModelViewSet restricts the queryset per request action (object permissions).
+    """
+    http_method_names = ('get', 'head', 'options', 'delete')
+
+    def create(self, request, *args, **kwargs):
+        raise MethodNotAllowed(request.method)
+
+
+class ChangePermissionOnPost(TokenPermissions):
+    """Map POST to the model ``change`` permission (for state-changing detail actions)."""
+    perms_map = {**TokenPermissions.perms_map, 'POST': ['%(app_label)s.change_%(model_name)s']}
+
+
+class VisibleIPMixin:
+    """Hide rows whose IPAddress the user may not view."""
+
+    def get_queryset(self):
+        return super().get_queryset().filter(
+            ip_address__in=IPAddress.objects.restrict(self.request.user, 'view')
+        )
+
+
+class VisiblePrefixMixin:
+    """Hide rows whose Prefix the user may not view."""
+
+    def get_queryset(self):
+        return super().get_queryset().filter(prefix__in=Prefix.objects.restrict(self.request.user, 'view'))
+
+
+class PingResultViewSet(VisibleIPMixin, ReadDeleteModelViewSet):
     queryset = PingResult.objects.select_related('ip_address')
     serializer_class = PingResultSerializer
     filterset_class = PingResultFilterSet
+    # POST is only routed to the reset-uptime action; list POST (create) is rejected in create().
+    http_method_names = ('get', 'head', 'options', 'delete', 'post')
 
-    @action(detail=True, methods=['post'], url_path='reset-uptime')
+    @action(
+        detail=True, methods=['post'], url_path='reset-uptime',
+        permission_classes=[ChangePermissionOnPost],
+    )
     def reset_uptime(self, request, pk=None):
         """Reset uptime statistics for this PingResult.
 
@@ -31,16 +78,22 @@ class PingResultViewSet(NetBoxModelViewSet):
         """
         if not request.user.has_perm('netbox_ping.change_pingresult'):
             return Response(
-                {'detail': 'You do not have permission to reset uptime.'},
+                {'detail': _('You do not have permission to reset uptime.')},
                 status=status.HTTP_403_FORBIDDEN,
             )
 
-        ping_result = self.get_object()
+        # Object-level check against the *change* constraints (initial() restricted to 'add' for POST).
+        ping_result = get_object_or_404(
+            PingResult.objects.restrict(request.user, 'change').filter(
+                ip_address__in=IPAddress.objects.restrict(request.user, 'view'),
+            ),
+            pk=pk,
+        )
         reason = (request.data.get('reason') or '').strip()
 
         if len(reason) < 5:
             return Response(
-                {'reason': 'Reason must be at least 5 characters (required for audit).'},
+                {'reason': _('Reason must be at least 5 characters (required for audit).')},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -69,7 +122,7 @@ class PingResultViewSet(NetBoxModelViewSet):
 
         return Response(
             {
-                'detail': 'Uptime statistics reset.',
+                'detail': _('Uptime statistics reset.'),
                 'reset_id': reset_record.pk,
                 'reset_at': reset_record.reset_at,
                 'ping_count_preserved': ping_count,
@@ -84,13 +137,13 @@ class PingResultViewSet(NetBoxModelViewSet):
         )
 
 
-class PingHistoryViewSet(NetBoxModelViewSet):
+class PingHistoryViewSet(VisibleIPMixin, ReadDeleteModelViewSet):
     queryset = PingHistory.objects.select_related('ip_address')
     serializer_class = PingHistorySerializer
     filterset_class = PingHistoryFilterSet
 
 
-class SubnetScanResultViewSet(NetBoxModelViewSet):
+class SubnetScanResultViewSet(VisiblePrefixMixin, ReadDeleteModelViewSet):
     queryset = SubnetScanResult.objects.select_related('prefix')
     serializer_class = SubnetScanResultSerializer
     filterset_class = SubnetScanResultFilterSet
@@ -105,3 +158,9 @@ class UptimeResetViewSet(
     queryset = UptimeReset.objects.select_related('ip_address', 'reset_by')
     serializer_class = UptimeResetSerializer
     filterset_fields = ['ip_address', 'reset_by']
+
+    def get_queryset(self):
+        # UptimeReset is a plain model (no RestrictedQuerySet): limit to IPs the user may view.
+        return super().get_queryset().filter(
+            ip_address__in=IPAddress.objects.restrict(self.request.user, 'view'),
+        )

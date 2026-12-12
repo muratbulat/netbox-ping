@@ -1,10 +1,11 @@
 {% extends 'base/layout.html' %}
 {% load helpers %}
+{% load i18n %}
 
-{% block title %}Delete SSH Jumphost: {{ object.name }}{% endblock %}
+{% block title %}{% blocktrans trimmed with name=object.name %}Delete SSH Jumphost: {{ name }}{% endblocktrans %}{% endblock %}
 
 {% block header %}
-  <h1>Delete SSH Jumphost: {{ object.name }}</h1>
+  <h1>{% blocktrans trimmed with name=object.name %}Delete SSH Jumphost: {{ name }}{% endblocktrans %}</h1>
 {% endblock %}
 
 {% block content %}
@@ -12,21 +13,21 @@
   <div class="col-md-6">
     <div class="card border-danger">
       <div class="card-body">
-        <p>Are you sure you want to delete the SSH Jumphost <strong>{{ object.name }}</strong> ({{ object.host }}:{{ object.port }})?</p>
+        <p>{% blocktrans trimmed with name=object.name host=object.host port=object.port %}Are you sure you want to delete the SSH Jumphost <strong>{{ name }}</strong> ({{ host }}:{{ port }})?{% endblocktrans %}</p>
 
         {% if used_by_settings or used_by_schedules %}
         <div class="alert alert-warning">
           <span class="mdi mdi-alert-outline"></span>
-          <strong>Warning:</strong> This jumphost is currently in use:
+          <strong>{% trans "Warning:" %}</strong> {% trans "This jumphost is currently in use:" %}
           <ul class="mb-0 mt-1">
             {% if used_by_settings %}
-            <li>It is set as the <strong>default jumphost</strong> in Plugin Settings.</li>
+            <li>{% blocktrans trimmed %}It is set as the <strong>default jumphost</strong> in Plugin Settings.{% endblocktrans %}</li>
             {% endif %}
             {% if used_by_schedules %}
-            <li>It is used by <strong>{{ used_by_schedules }} prefix schedule(s)</strong>.</li>
+            <li>{% blocktrans trimmed with n=used_by_schedules %}It is used by <strong>{{ n }} prefix schedule(s)</strong>.{% endblocktrans %}</li>
             {% endif %}
           </ul>
-          These references will be cleared on deletion.
+          {% trans "These references will be cleared on deletion." %}
         </div>
         {% endif %}
 
@@ -34,10 +35,10 @@
           {% csrf_token %}
           <div class="text-end">
             <a href="{% url 'plugins:netbox_ping:sshjumphost_list' %}" class="btn btn-secondary me-2">
-              Cancel
+              {% trans "Cancel" %}
             </a>
             <button type="submit" class="btn btn-danger">
-              <span class="mdi mdi-delete"></span> Confirm Delete
+              <span class="mdi mdi-delete"></span> {% trans "Confirm Delete" %}
             </button>
           </div>
         </form>

@@ -1,4 +1,4 @@
-"""Email digest builder for NetBox Ping scan events."""
+"""Email digest builder for NetBox Ping NG scan events."""
 
 from collections import defaultdict
 from datetime import timedelta
@@ -26,10 +26,28 @@ STATE_COLORS = {
 }
 
 
+def _detail(event):
+    """The event's detail dict; tolerates a missing or malformed value."""
+    return event.detail if isinstance(event.detail, dict) else {}
+
+
+def _event_ip(event):
+    """
+    Address of the event's IP. Falls back to the snapshot in ``detail`` because removal events outlive the
+    IPAddress object they describe.
+    """
+    if event.ip_address:
+        return str(event.ip_address.address.ip)
+    snapshot = _detail(event).get('ip_address')
+    if isinstance(snapshot, str) and snapshot:
+        return snapshot.split('/', 1)[0]
+    return 'Unknown'
+
+
 def _ip_display(event):
     """Format an IP address with optional DNS name for display."""
-    ip_str = str(event.ip_address.address.ip) if event.ip_address else 'Unknown'
-    dns = event.detail.get('dns_name', '')
+    ip_str = _event_ip(event)
+    dns = _detail(event).get('dns_name', '')
     if dns:
         return f'{ip_str} ({dns})'
     return ip_str
@@ -37,7 +55,7 @@ def _ip_display(event):
 
 def _ip_key(event):
     """Get a stable key for grouping events by IP."""
-    return str(event.ip_address.address.ip) if event.ip_address else 'Unknown'
+    return _event_ip(event)
 
 
 def _build_ip_transitions(events):
@@ -182,9 +200,9 @@ def build_digest_email(events, high_util_prefixes, include_details, period_start
         parts.append(f'{len(high_util_prefixes)} high-util')
 
     if parts:
-        subject = f'NetBox Ping Digest: {", ".join(parts)}'
+        subject = f'NetBox Ping NG Digest: {", ".join(parts)}'
     else:
-        subject = 'NetBox Ping Digest: No changes'
+        subject = 'NetBox Ping NG Digest: No changes'
 
     # ── Build HTML ──
     html = _build_html(
@@ -225,7 +243,7 @@ def _build_html(went_down, came_up, discovered, dns_changed,
 
     # Header
     h.append(f'<div style="{header_style}">')
-    h.append('<h2 style="margin: 0 0 5px 0;">NetBox Ping Report</h2>')
+    h.append('<h2 style="margin: 0 0 5px 0;">NetBox Ping NG Report</h2>')
     h.append(f'<div style="opacity: 0.8; font-size: 14px;">Period: {escape(period_fmt)}</div>')
     h.append('</div>')
 
@@ -256,7 +274,7 @@ def _build_html(went_down, came_up, discovered, dns_changed,
             h.append(f'<h4 style="margin: 10px 0 5px 0; color: #555;">[{escape(prefix_str)}]</h4>')
             h.append(f'<table style="{table_style}">')
             h.append(f'<tr><th style="{th_style}">IP Address</th><th style="{th_style}">Transition</th></tr>')
-            for ip_str, data in ips.items():
+            for data in ips.values():
                 chain_badges = _chain_html(data['chain'])
                 h.append(
                     f'<tr><td style="{td_style}">{escape(data["display"])}</td>'
@@ -273,9 +291,9 @@ def _build_html(went_down, came_up, discovered, dns_changed,
         h.append(f'<table style="{table_style}">')
         h.append(f'<tr><th style="{th_style}">IP Address</th><th style="{th_style}">Old DNS</th><th style="{th_style}">New DNS</th></tr>')
         for event in dns_changed:
-            ip_str = str(event.ip_address.address.ip) if event.ip_address else 'Unknown'
-            old_dns = event.detail.get('old_dns', '')
-            new_dns = event.detail.get('new_dns', '')
+            ip_str = _event_ip(event)
+            old_dns = _detail(event).get('old_dns', '')
+            new_dns = _detail(event).get('new_dns', '')
             h.append(f'<tr><td style="{td_style}">{escape(ip_str)}</td>'
                       f'<td style="{td_style}">{escape(old_dns) or "<em>empty</em>"}</td>'
                       f'<td style="{td_style}">{escape(new_dns) or "<em>empty</em>"}</td></tr>')
@@ -298,7 +316,7 @@ def _build_html(went_down, came_up, discovered, dns_changed,
         h.append('</div>')
 
     # Footer
-    h.append(f'<div style="{footer_style}">Sent by NetBox Ping plugin</div>')
+    h.append(f'<div style="{footer_style}">Sent by NetBox Ping NG plugin</div>')
     h.append('</div>')
 
     return '\n'.join(h)
@@ -310,7 +328,7 @@ def _build_text(went_down, came_up, discovered, dns_changed,
                 utilization_threshold):
     """Build plaintext email body."""
     lines = []
-    lines.append('NetBox Ping Report')
+    lines.append('NetBox Ping NG Report')
     lines.append(f'Period: {period_fmt}')
     lines.append('=' * 50)
     lines.append('')
@@ -332,7 +350,7 @@ def _build_text(went_down, came_up, discovered, dns_changed,
         lines.append('-' * 30)
         for prefix_str, ips in transitions.items():
             lines.append(f'  [{prefix_str}]')
-            for ip_str, data in ips.items():
+            for data in ips.values():
                 chain_str = _chain_text(data['chain'])
                 lines.append(f'    {data["display"]:40s}  {chain_str}')
         lines.append('')
@@ -342,9 +360,9 @@ def _build_text(went_down, came_up, discovered, dns_changed,
         lines.append('DNS CHANGES')
         lines.append('-' * 30)
         for event in dns_changed:
-            ip_str = str(event.ip_address.address.ip) if event.ip_address else 'Unknown'
-            old_dns = event.detail.get('old_dns', '') or '(empty)'
-            new_dns = event.detail.get('new_dns', '') or '(empty)'
+            ip_str = _event_ip(event)
+            old_dns = _detail(event).get('old_dns', '') or '(empty)'
+            new_dns = _detail(event).get('new_dns', '') or '(empty)'
             lines.append(f'  {ip_str}: {old_dns} -> {new_dns}')
         lines.append('')
 
@@ -356,7 +374,7 @@ def _build_text(went_down, came_up, discovered, dns_changed,
         lines.append('')
 
     lines.append('--')
-    lines.append('Sent by NetBox Ping plugin')
+    lines.append('Sent by NetBox Ping NG plugin')
     return '\n'.join(lines)
 
 

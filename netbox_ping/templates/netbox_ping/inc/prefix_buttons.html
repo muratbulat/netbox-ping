@@ -1,0 +1,18 @@
+{# Prefix detail page buttons. POST + CSRF; rendered only for permitted users (see template_content.py). #}
+{% load i18n %}
+{% if can_monitor %}
+<form action="{% url 'plugins:netbox_ping:prefix_scan' pk=object.pk %}" method="post">
+  {% csrf_token %}
+  <button type="submit" class="btn btn-primary">
+    <i class="mdi mdi-lan-check" aria-hidden="true"></i> {% trans "Ping Subnet" %}
+  </button>
+</form>
+{% endif %}
+{% if can_discover %}
+<form action="{% url 'plugins:netbox_ping:prefix_discover' pk=object.pk %}" method="post">
+  {% csrf_token %}
+  <button type="submit" class="btn btn-green">
+    <i class="mdi mdi-magnify-scan" aria-hidden="true"></i> {% trans "Discover IPs" %}
+  </button>
+</form>
+{% endif %}

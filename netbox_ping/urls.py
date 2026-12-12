@@ -20,8 +20,9 @@ urlpatterns = [
     path('scan-results/', views.SubnetScanResultListView.as_view(), name='subnetscanresult_list'),
     path('scan-results/<int:pk>/', views.SubnetScanResultView.as_view(), name='subnetscanresult'),
     path('scan-results/<int:pk>/delete/', views.SubnetScanResultDeleteView.as_view(), name='subnetscanresult_delete'),
+    path('scan-results/delete/', views.SubnetScanResultBulkDeleteView.as_view(), name='subnetscanresult_bulk_delete'),
 
-    # Action endpoints
+    # Action endpoints (POST only)
     path('prefix/<int:pk>/scan/', views.PrefixScanActionView.as_view(), name='prefix_scan'),
     path('prefix/<int:pk>/discover/', views.PrefixDiscoverActionView.as_view(), name='prefix_discover'),
     path('ip/<int:pk>/ping/', views.IPPingSingleActionView.as_view(), name='ip_ping'),

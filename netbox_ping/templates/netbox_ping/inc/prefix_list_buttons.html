@@ -1,0 +1,33 @@
+{# Prefix list bulk buttons. POST + CSRF; only explicitly selected prefixes are processed. #}
+{% load i18n %}
+<form id="netbox-ping-bulk-form" method="post" class="d-inline">
+  {% csrf_token %}
+  <input type="hidden" name="return_url" value="{{ request.get_full_path }}" />
+  {% if can_monitor %}
+  <button type="submit" class="btn btn-primary" formaction="{% url 'plugins:netbox_ping:bulk_prefix_scan' %}">
+    <i class="mdi mdi-lan-check" aria-hidden="true"></i> {% trans "Ping Selected" %}
+  </button>
+  {% endif %}
+  {% if can_discover %}
+  <button type="submit" class="btn btn-green" formaction="{% url 'plugins:netbox_ping:bulk_prefix_discover' %}">
+    <i class="mdi mdi-magnify-scan" aria-hidden="true"></i> {% trans "Discover Selected" %}
+  </button>
+  {% endif %}
+</form>
+<script>
+  (function() {
+    var form = document.getElementById('netbox-ping-bulk-form');
+    if (!form) return;
+    form.addEventListener('submit', function() {
+      // Copy the table's selected rows into this form (nothing selected -> server returns a warning).
+      form.querySelectorAll('input[name="pk"]').forEach(function(el) { el.remove(); });
+      document.querySelectorAll('#object_list input[name="pk"]:checked').forEach(function(cb) {
+        var input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = 'pk';
+        input.value = cb.value;
+        form.appendChild(input);
+      });
+    });
+  })();
+</script>

@@ -1,57 +1,59 @@
+{% load i18n %}
 <div class="card">
   <h5 class="card-header">
-    <span class="mdi mdi-lan-check"></span> Ping Status
+    <span class="mdi mdi-lan-check"></span> {% trans "Ping Status" %}
   </h5>
   <div class="card-body">
     {% if ping_result %}
+    {% trans "N/A" as na %}{% trans "Never" context "last occurrence" as never %}
     <table class="table table-hover attr-table">
       <tr>
-        <th scope="row">Status</th>
+        <th scope="row">{% trans "Status" %}</th>
         <td>
           {% if ping_result.is_skipped %}
-            <span class="badge text-bg-warning">Skipped</span>
+            <span class="badge text-bg-warning">{% trans "Skipped" context "ping status" %}</span>
           {% elif ping_result.is_stale %}
-            <span class="badge" style="background-color:#e67e22;color:#fff;">Stale</span>
+            <span class="badge" style="background-color:#e67e22;color:#fff;">{% trans "Stale" context "ping status" %}</span>
           {% elif ping_result.is_reachable %}
-            <span class="badge text-bg-success">Up</span>
+            <span class="badge text-bg-success">{% trans "Up" context "ping status" %}</span>
           {% else %}
-            <span class="badge text-bg-danger">Down</span>
+            <span class="badge text-bg-danger">{% trans "Down" context "ping status" %}</span>
           {% endif %}
           {% if ping_result.is_new %}
-            <span class="badge text-bg-info">New</span>
+            <span class="badge text-bg-info">{% trans "New" context "ping status" %}</span>
           {% endif %}
         </td>
       </tr>
       <tr>
-        <th scope="row">Uptime</th>
+        <th scope="row">{% trans "Uptime" %}</th>
         <td>
           {% if uptime_pct is not None %}
             <span class="badge text-bg-{{ uptime_color }}">{{ uptime_pct }}%</span>
-            <span class="text-muted small">({{ uptime_up }} / {{ uptime_total }} pings all-time)</span>
+            <span class="text-muted small">{% blocktrans trimmed with up=uptime_up total=uptime_total %}({{ up }} / {{ total }} pings all-time){% endblocktrans %}</span>
           {% else %}
-            <span class="text-muted">No data</span>
+            <span class="text-muted">{% trans "No data" %}</span>
           {% endif %}
         </td>
       </tr>
       <tr>
-        <th scope="row">RTT</th>
-        <td>{{ ping_result.response_time_ms|default:"N/A" }}{% if ping_result.response_time_ms %} ms{% endif %}</td>
+        <th scope="row">{% trans "RTT" %}</th>
+        <td>{{ ping_result.response_time_ms|default:na }}{% if ping_result.response_time_ms %} ms{% endif %}</td>
       </tr>
       <tr>
-        <th scope="row">DNS Name</th>
+        <th scope="row">{% trans "DNS Name" %}</th>
         <td>{{ ping_result.dns_name|default:"—" }}</td>
       </tr>
       <tr>
-        <th scope="row">Last Seen</th>
-        <td>{{ ping_result.last_seen|default:"Never" }}</td>
+        <th scope="row">{% trans "Last Seen" %}</th>
+        <td>{{ ping_result.last_seen|default:never }}</td>
       </tr>
       <tr>
-        <th scope="row">Last Checked</th>
-        <td>{{ ping_result.last_checked|default:"Never" }}</td>
+        <th scope="row">{% trans "Last Checked" %}</th>
+        <td>{{ ping_result.last_checked|default:never }}</td>
       </tr>
     </table>
     {% else %}
-    <p class="text-muted mb-0">No ping data available.</p>
+    <p class="text-muted mb-0">{% trans "No ping data available." %}</p>
     {% endif %}
   </div>
 </div>

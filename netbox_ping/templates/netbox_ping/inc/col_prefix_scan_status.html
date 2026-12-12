@@ -1,0 +1,17 @@
+{% load i18n %}
+{% if record.scan_result %}
+    <span class="badge text-bg-info">
+        {% blocktrans with n=record.scan_result.hosts_up total=record.scan_result.total_hosts context "scan summary" %}{{ n }}/{{ total }} up{% endblocktrans %}
+    </span>
+    {% if record.scan_result.hosts_new %}
+        <span class="badge text-bg-info">{% blocktrans with n=record.scan_result.hosts_new context "scan summary" %}{{ n }} new{% endblocktrans %}</span>
+    {% endif %}
+    {% if record.scan_result.hosts_stale %}
+        <span class="badge" style="background-color:#e67e22;color:#fff;">{% blocktrans with n=record.scan_result.hosts_stale context "scan summary" %}{{ n }} stale{% endblocktrans %}</span>
+    {% endif %}
+    {% if record.scan_result.hosts_skipped %}
+        <span class="badge text-bg-warning">{% blocktrans with n=record.scan_result.hosts_skipped context "scan summary" %}{{ n }} skipped{% endblocktrans %}</span>
+    {% endif %}
+{% else %}
+    <span class="text-muted">&mdash;</span>
+{% endif %}

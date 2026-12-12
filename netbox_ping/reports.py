@@ -12,7 +12,9 @@ Each report is a class exposing:
 
 from django.db.models import Count, Q
 from django.utils import timezone
+from django.utils.translation import gettext, gettext_lazy as _
 
+from .utils import has_unconstrained_perm
 from .models import (
     DnsHistory,
     PingHistory,
@@ -52,23 +54,63 @@ def _apply_ip_filter(queryset, ip_input, relation_prefix='ip_address'):
     return queryset.filter(**{f'{relation_prefix}__address__net_host': ip_input})
 
 
+def _visible_ips(user):
+    from ipam.models import IPAddress
+    return IPAddress.objects.restrict(user, 'view')
+
+
+def _visible_prefixes(user):
+    from ipam.models import Prefix
+    return Prefix.objects.restrict(user, 'view')
+
+
+def _needs_restriction(user):
+    """Superusers see everything; anonymous / missing users see nothing via restrict()."""
+    return user is None or not getattr(user, 'is_superuser', False)
+
+
+def _restrict_ip(queryset, user, field='ip_address', nullable=False):
+    """Limit rows to IP addresses the user may view (object-level permissions)."""
+    if not _needs_restriction(user):
+        return queryset
+    if user is None:
+        return queryset.none()
+    q = Q(**{f'{field}__in': _visible_ips(user)})
+    if nullable:
+        q |= Q(**{f'{field}__isnull': True})
+    return queryset.filter(q)
+
+
+def _restrict_prefix(queryset, user, field='prefix', nullable=False):
+    """Limit rows to prefixes the user may view (object-level permissions)."""
+    if not _needs_restriction(user):
+        return queryset
+    if user is None:
+        return queryset.none()
+    q = Q(**{f'{field}__in': _visible_prefixes(user)})
+    if nullable:
+        q |= Q(**{f'{field}__isnull': True})
+    return queryset.filter(q)
+
+
 class BaseReport:
     key = ''
     title = ''
     description = ''
     columns = []  # list of (field_key, header_label)
 
-    def get_queryset(self, filters):
+    def get_queryset(self, filters, user=None):
+        """Return rows for the report, restricted to objects ``user`` may view."""
         raise NotImplementedError
 
     def row(self, obj):
         raise NotImplementedError
 
     def header_labels(self):
-        return [label for _, label in self.columns]
+        return [str(label) for _key, label in self.columns]
 
     def field_keys(self):
-        return [key for key, _ in self.columns]
+        return [key for key, _label in self.columns]
 
 
 class SLAReport(BaseReport):
@@ -79,22 +121,22 @@ class SLAReport(BaseReport):
     exactly reflects the requested window.
     """
     key = 'sla'
-    title = 'SLA / Uptime Summary'
-    description = 'Per-IP uptime percentage over the date range.'
+    title = _('SLA / Uptime Summary')
+    description = _('Per-IP uptime percentage over the date range.')
     columns = [
-        ('ip_address', 'IP Address'),
-        ('dns_name', 'DNS Name'),
-        ('up_pings', 'Up Pings'),
-        ('total_pings', 'Total Pings'),
-        ('uptime_pct', 'Uptime %'),
-        ('last_seen', 'Last Seen'),
-        ('resets_in_range', 'Resets in Range'),
+        ('ip_address', _('IP Address')),
+        ('dns_name', _('DNS Name')),
+        ('up_pings', _('Up Pings')),
+        ('total_pings', _('Total Pings')),
+        ('uptime_pct', _('Uptime %')),
+        ('last_seen', _('Last Seen')),
+        ('resets_in_range', _('Resets in Range')),
     ]
 
-    def get_queryset(self, filters):
+    def get_queryset(self, filters, user=None):
         start, end = filters.get('start'), filters.get('end')
 
-        history = PingHistory.objects.all()
+        history = _restrict_ip(PingHistory.objects.restrict(user, 'view'), user)
         if start:
             history = history.filter(checked_at__gte=start)
         if end:
@@ -109,7 +151,9 @@ class SLAReport(BaseReport):
         stats_by_ip = {row['ip_address']: row for row in per_ip}
 
         # Get PingResult for dns_name and last_seen + apply scope filters
-        qs = PingResult.objects.filter(ip_address_id__in=ip_ids).select_related('ip_address')
+        qs = _restrict_ip(
+            PingResult.objects.restrict(user, 'view').filter(ip_address_id__in=ip_ids), user,
+        ).select_related('ip_address')
         if filters.get('tenant_id'):
             qs = qs.filter(ip_address__tenant_id=filters['tenant_id'])
         qs = _apply_ip_filter(qs, filters.get('ip_address'))
@@ -146,18 +190,23 @@ class SLAReport(BaseReport):
 class IncidentReport(BaseReport):
     """All ScanEvents in the date range — down/up/stale/discover/DNS events."""
     key = 'incidents'
-    title = 'Incident Log'
-    description = 'State-change events (up/down/stale/discovered/DNS changed).'
+    title = _('Incident Log')
+    description = _('State-change events (up/down/stale/discovered/DNS changed).')
     columns = [
-        ('created_at', 'Timestamp'),
-        ('event_type', 'Event'),
-        ('ip_address', 'IP Address'),
-        ('prefix', 'Prefix'),
-        ('detail', 'Detail'),
+        ('created_at', _('Timestamp')),
+        ('event_type', _('Event')),
+        ('ip_address', _('IP Address')),
+        ('prefix', _('Prefix')),
+        ('detail', _('Detail')),
     ]
 
-    def get_queryset(self, filters):
+    def get_queryset(self, filters, user=None):
         qs = ScanEvent.objects.select_related('ip_address', 'prefix').order_by('-created_at')
+        qs = _restrict_prefix(_restrict_ip(qs, user, nullable=True), user, nullable=True)
+        # Removal events outlive their IPAddress and carry the address in ``detail``; object constraints can no
+        # longer be evaluated for them, so only users who may view every address see them.
+        if _needs_restriction(user) and not (user and has_unconstrained_perm(user, 'ipam.view_ipaddress')):
+            qs = qs.exclude(ip_address__isnull=True)
         start, end = filters.get('start'), filters.get('end')
         if start:
             qs = qs.filter(created_at__gte=start)
@@ -178,7 +227,7 @@ class IncidentReport(BaseReport):
                 detail = str(obj.detail)
         return {
             'created_at': obj.created_at.isoformat(),
-            'event_type': obj.get_event_type_display(),
+            'event_type': str(obj.get_event_type_display()),
             'ip_address': str(obj.ip_address) if obj.ip_address else '',
             'prefix': str(obj.prefix) if obj.prefix else '',
             'detail': detail,
@@ -188,22 +237,22 @@ class IncidentReport(BaseReport):
 class UptimeResetReport(BaseReport):
     """Audit log of every uptime reset in the date range."""
     key = 'resets'
-    title = 'Uptime Reset Audit'
-    description = 'Every uptime reset with user, reason, and before/after snapshot.'
+    title = _('Uptime Reset Audit')
+    description = _('Every uptime reset with user, reason, and before/after snapshot.')
     columns = [
-        ('reset_at', 'Reset Timestamp'),
-        ('ip_address', 'IP Address'),
-        ('reset_by', 'Reset By'),
-        ('reason', 'Reason'),
-        ('ping_count_at_reset', 'Ping Count'),
-        ('uptime_24h_at_reset', '24h % (before)'),
-        ('uptime_7d_at_reset', '7d % (before)'),
-        ('uptime_30d_at_reset', '30d % (before)'),
-        ('uptime_all_time_at_reset', 'All-time % (before)'),
+        ('reset_at', _('Reset Timestamp')),
+        ('ip_address', _('IP Address')),
+        ('reset_by', _('Reset By')),
+        ('reason', _('Reason')),
+        ('ping_count_at_reset', _('Ping Count')),
+        ('uptime_24h_at_reset', _('24h % (before)')),
+        ('uptime_7d_at_reset', _('7d % (before)')),
+        ('uptime_30d_at_reset', _('30d % (before)')),
+        ('uptime_all_time_at_reset', _('All-time % (before)')),
     ]
 
-    def get_queryset(self, filters):
-        qs = UptimeReset.objects.select_related('ip_address', 'reset_by').order_by('-reset_at')
+    def get_queryset(self, filters, user=None):
+        qs = _restrict_ip(UptimeReset.objects.select_related('ip_address', 'reset_by').order_by('-reset_at'), user)
         start, end = filters.get('start'), filters.get('end')
         if start:
             qs = qs.filter(reset_at__gte=start)
@@ -236,22 +285,22 @@ class CoverageReport(BaseReport):
     Two-section report combined into a single table via 'section' column.
     """
     key = 'coverage'
-    title = 'DNS Changes + Prefix Coverage'
-    description = 'DNS change log and per-prefix scan summary.'
+    title = _('DNS Changes + Prefix Coverage')
+    description = _('DNS change log and per-prefix scan summary.')
     columns = [
-        ('section', 'Section'),
-        ('timestamp', 'Timestamp'),
-        ('target', 'Prefix / IP'),
-        ('detail', 'Detail'),
-        ('utilization', 'Utilization %'),
+        ('section', _('Section')),
+        ('timestamp', _('Timestamp')),
+        ('target', _('Prefix / IP')),
+        ('detail', _('Detail')),
+        ('utilization', _('Utilization %')),
     ]
 
-    def get_queryset(self, filters):
+    def get_queryset(self, filters, user=None):
         start, end = filters.get('start'), filters.get('end')
         rows = []
 
         # DNS changes
-        dns = DnsHistory.objects.select_related('ip_address').order_by('-changed_at')
+        dns = _restrict_ip(DnsHistory.objects.select_related('ip_address').order_by('-changed_at'), user)
         if start:
             dns = dns.filter(changed_at__gte=start)
         if end:
@@ -261,7 +310,7 @@ class CoverageReport(BaseReport):
             dns = dns.filter(ip_address__tenant_id=filters['tenant_id'])
         for d in dns:
             rows.append({
-                'section': 'DNS Change',
+                'section': gettext('DNS Change'),
                 'timestamp': d.changed_at,
                 'target': str(d.ip_address),
                 'detail': f'"{d.old_dns_name}" → "{d.new_dns_name}"',
@@ -269,7 +318,9 @@ class CoverageReport(BaseReport):
             })
 
         # Prefix coverage — filter by last_scanned inside range
-        prefixes = SubnetScanResult.objects.select_related('prefix').order_by('-last_scanned')
+        prefixes = _restrict_prefix(
+            SubnetScanResult.objects.restrict(user, 'view').select_related('prefix').order_by('-last_scanned'), user,
+        )
         if start:
             prefixes = prefixes.filter(last_scanned__gte=start)
         if end:
@@ -278,7 +329,7 @@ class CoverageReport(BaseReport):
             prefixes = prefixes.filter(prefix__tenant_id=filters['tenant_id'])
         for p in prefixes:
             rows.append({
-                'section': 'Prefix Scan',
+                'section': gettext('Prefix Scan'),
                 'timestamp': p.last_scanned,
                 'target': str(p.prefix),
                 'detail': (

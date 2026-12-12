@@ -1,10 +1,16 @@
 import django_filters
 from django.db import models as db_models
+from django.utils.translation import gettext_lazy as _
+from ipam.models import IPAddress, Prefix
 from netbox.filtersets import NetBoxModelFilterSet
-from .models import PingResult, PingHistory, SubnetScanResult
+
+from .models import PingHistory, PingResult, SubnetScanResult
 
 
 class PingResultFilterSet(NetBoxModelFilterSet):
+    ip_address_id = django_filters.ModelMultipleChoiceFilter(
+        field_name='ip_address', queryset=IPAddress.objects.all(), label=_('IP address (ID)'),
+    )
     is_reachable = django_filters.BooleanFilter()
     is_skipped = django_filters.BooleanFilter()
     is_stale = django_filters.BooleanFilter()
@@ -36,6 +42,9 @@ class PingResultFilterSet(NetBoxModelFilterSet):
 
 
 class PingHistoryFilterSet(NetBoxModelFilterSet):
+    ip_address_id = django_filters.ModelMultipleChoiceFilter(
+        field_name='ip_address', queryset=IPAddress.objects.all(), label=_('IP address (ID)'),
+    )
     is_reachable = django_filters.BooleanFilter()
     checked_at_before = django_filters.DateTimeFilter(
         field_name='checked_at', lookup_expr='lte',
@@ -60,6 +69,9 @@ class PingHistoryFilterSet(NetBoxModelFilterSet):
 
 
 class SubnetScanResultFilterSet(NetBoxModelFilterSet):
+    prefix_id = django_filters.ModelMultipleChoiceFilter(
+        field_name='prefix', queryset=Prefix.objects.all(), label=_('Prefix (ID)'),
+    )
     last_scanned_before = django_filters.DateTimeFilter(
         field_name='last_scanned', lookup_expr='lte',
     )

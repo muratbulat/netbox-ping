@@ -1,0 +1,5 @@
+{% load i18n %}
+<a href="{% url 'plugins:netbox_ping:pinghistory_list' %}?ip_address={{ record.ip_address_id }}"
+   class="btn btn-sm btn-outline-secondary" title="{% trans "View history" %}">
+    <span class="mdi mdi-history"></span>
+</a>

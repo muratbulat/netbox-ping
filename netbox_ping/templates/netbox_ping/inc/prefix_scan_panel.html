@@ -1,51 +1,53 @@
+{% load i18n %}
 <div class="card">
   <h5 class="card-header">
-    <span class="mdi mdi-lan-check"></span> Last Scan
+    <span class="mdi mdi-lan-check"></span> {% trans "Last Scan" %}
   </h5>
   <div class="card-body">
     {% if scan_result %}
+    {% trans "Never" context "last occurrence" as never %}
     <table class="table table-hover attr-table">
       <tr>
-        <th scope="row">Hosts Up</th>
+        <th scope="row">{% trans "Hosts Up" %}</th>
         <td><span class="badge text-bg-success">{{ scan_result.hosts_up }}</span></td>
       </tr>
       <tr>
-        <th scope="row">Hosts Down</th>
+        <th scope="row">{% trans "Hosts Down" %}</th>
         <td><span class="badge text-bg-danger">{{ scan_result.hosts_down }}</span></td>
       </tr>
       {% if scan_result.hosts_new %}
       <tr>
-        <th scope="row">Hosts New</th>
+        <th scope="row">{% trans "Hosts New" %}</th>
         <td><span class="badge text-bg-info">{{ scan_result.hosts_new }}</span></td>
       </tr>
       {% endif %}
       <tr>
-        <th scope="row">Total</th>
+        <th scope="row">{% trans "Total" context "host count" %}</th>
         <td>{{ scan_result.total_hosts }}</td>
       </tr>
       <tr>
-        <th scope="row">Last Scanned</th>
-        <td>{{ scan_result.last_scanned|default:"Never" }}</td>
+        <th scope="row">{% trans "Last Scanned" %}</th>
+        <td>{{ scan_result.last_scanned|default:never }}</td>
       </tr>
       <tr>
-        <th scope="row">Next Scan</th>
+        <th scope="row">{% trans "Next Scan" %}</th>
         <td>
           {% if scan_result.next_scan_at %}
-            <span class="badge text-bg-primary">in {{ scan_result.next_scan_at|timeuntil }}</span>
+            <span class="badge text-bg-primary">{% blocktrans trimmed with delta=scan_result.next_scan_at|timeuntil context "time until" %}in {{ delta }}{% endblocktrans %}</span>
           {% else %}
             <span class="text-muted">—</span>
           {% endif %}
         </td>
       </tr>
       <tr>
-        <th scope="row">Last Discovered</th>
-        <td>{{ scan_result.last_discovered|default:"Never" }}</td>
+        <th scope="row">{% trans "Last Discovered" %}</th>
+        <td>{{ scan_result.last_discovered|default:never }}</td>
       </tr>
       <tr>
-        <th scope="row">Next Discover</th>
+        <th scope="row">{% trans "Next Discover" %}</th>
         <td>
           {% if scan_result.next_discover_at %}
-            <span class="badge text-bg-primary">in {{ scan_result.next_discover_at|timeuntil }}</span>
+            <span class="badge text-bg-primary">{% blocktrans trimmed with delta=scan_result.next_discover_at|timeuntil context "time until" %}in {{ delta }}{% endblocktrans %}</span>
           {% else %}
             <span class="text-muted">—</span>
           {% endif %}
@@ -53,7 +55,7 @@
       </tr>
     </table>
     {% else %}
-    <p class="text-muted mb-0">No scan data available.</p>
+    <p class="text-muted mb-0">{% trans "No scan data available." %}</p>
     {% endif %}
   </div>
 </div>

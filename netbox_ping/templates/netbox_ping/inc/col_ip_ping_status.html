@@ -1,0 +1,17 @@
+{% load i18n %}
+{% if record.ping_result %}
+{% if record.ping_result.is_skipped %}
+    <span class="badge text-bg-warning">{% trans "Skipped" context "ping status" %}</span>
+{% elif record.ping_result.is_stale %}
+    <span class="badge" style="background-color:#e67e22;color:#fff;">{% trans "Stale" context "ping status" %}</span>
+{% elif record.ping_result.is_reachable %}
+    <span class="badge text-bg-success">{% trans "Up" context "ping status" %}</span>
+{% else %}
+    <span class="badge text-bg-danger">{% trans "Down" context "ping status" %}</span>
+{% endif %}
+{% if record.ping_result.is_new %}
+    <span class="badge text-bg-info">{% trans "New" context "ping status" %}</span>
+{% endif %}
+{% else %}
+    <span class="text-muted">&mdash;</span>
+{% endif %}

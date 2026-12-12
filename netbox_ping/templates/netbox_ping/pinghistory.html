@@ -1,10 +1,11 @@
 {% extends 'generic/object.html' %}
 {% load helpers %}
+{% load i18n %}
 
 {% block breadcrumbs %}
   {{ block.super }}
   <li class="breadcrumb-item">
-    <a href="{% url 'plugins:netbox_ping:pinghistory_list' %}">Ping History</a>
+    <a href="{% url 'plugins:netbox_ping:pinghistory_list' %}">{% trans "Ping History" %}</a>
   </li>
   <li class="breadcrumb-item active">{{ object }}</li>
 {% endblock %}
@@ -13,35 +14,36 @@
 <div class="row">
   <div class="col col-md-6">
     <div class="card">
-      <h5 class="card-header">Ping History Record</h5>
+      <h5 class="card-header">{% trans "Ping History Record" %}</h5>
       <div class="card-body">
+        {% trans "N/A" as na %}
         <table class="table table-hover attr-table">
           <tr>
-            <th scope="row">IP Address</th>
+            <th scope="row">{% trans "IP Address" %}</th>
             <td>
               <a href="{{ object.ip_address.get_absolute_url }}">{{ object.ip_address }}</a>
             </td>
           </tr>
           <tr>
-            <th scope="row">Status</th>
+            <th scope="row">{% trans "Status" %}</th>
             <td>
               {% if object.is_reachable %}
-                <span class="badge text-bg-success">Up</span>
+                <span class="badge text-bg-success">{% trans "Up" context "ping status" %}</span>
               {% else %}
-                <span class="badge text-bg-danger">Down</span>
+                <span class="badge text-bg-danger">{% trans "Down" context "ping status" %}</span>
               {% endif %}
             </td>
           </tr>
           <tr>
-            <th scope="row">RTT</th>
-            <td>{{ object.response_time_ms|default:"N/A" }}{% if object.response_time_ms %} ms{% endif %}</td>
+            <th scope="row">{% trans "RTT" %}</th>
+            <td>{{ object.response_time_ms|default:na }}{% if object.response_time_ms %} ms{% endif %}</td>
           </tr>
           <tr>
-            <th scope="row">DNS Name</th>
+            <th scope="row">{% trans "DNS Name" %}</th>
             <td>{{ object.dns_name|default:"—" }}</td>
           </tr>
           <tr>
-            <th scope="row">Checked At</th>
+            <th scope="row">{% trans "Checked At" %}</th>
             <td>{{ object.checked_at }}</td>
           </tr>
         </table>

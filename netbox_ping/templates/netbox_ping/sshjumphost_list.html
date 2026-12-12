@@ -1,14 +1,17 @@
 {% extends 'base/layout.html' %}
 {% load helpers %}
+{% load i18n %}
 
-{% block title %}SSH Jumphosts{% endblock %}
+{% block title %}{% trans "SSH Jumphosts" %}{% endblock %}
 
 {% block header %}
   <div class="d-flex justify-content-between align-items-center">
-    <h1>SSH Jumphosts</h1>
+    <h1>{% trans "SSH Jumphosts" %}</h1>
+    {% if perms.netbox_ping.add_sshjumphost %}
     <a href="{% url 'plugins:netbox_ping:sshjumphost_add' %}" class="btn btn-success">
-      <span class="mdi mdi-plus"></span> Add Jumphost
+      <span class="mdi mdi-plus"></span> {% trans "Add Jumphost" %}
     </a>
+    {% endif %}
   </div>
 {% endblock %}
 
@@ -20,12 +23,12 @@
       <table class="table table-hover mb-0">
         <thead>
           <tr>
-            <th>Name</th>
-            <th>Host</th>
-            <th>Port</th>
-            <th>Username</th>
-            <th>Key File</th>
-            <th>Description</th>
+            <th>{% trans "Name" %}</th>
+            <th>{% trans "Host" context "SSH jumphost" %}</th>
+            <th>{% trans "Port" context "TCP port" %}</th>
+            <th>{% trans "Username" %}</th>
+            <th>{% trans "Key File" %}</th>
+            <th>{% trans "Description" %}</th>
             <th></th>
           </tr>
         </thead>
@@ -39,12 +42,12 @@
             <td><code>{{ jh.key_file }}</code></td>
             <td>{{ jh.description|default:"—" }}</td>
             <td class="text-end">
-              <a href="{% url 'plugins:netbox_ping:sshjumphost_edit' pk=jh.pk %}" class="btn btn-sm btn-outline-primary me-1">
-                <span class="mdi mdi-pencil"></span> Edit
+              {% if perms.netbox_ping.change_sshjumphost %}<a href="{% url 'plugins:netbox_ping:sshjumphost_edit' pk=jh.pk %}" class="btn btn-sm btn-outline-primary me-1">
+                <span class="mdi mdi-pencil"></span> {% trans "Edit" %}
               </a>
-              <a href="{% url 'plugins:netbox_ping:sshjumphost_delete' pk=jh.pk %}" class="btn btn-sm btn-outline-danger">
-                <span class="mdi mdi-delete"></span> Delete
-              </a>
+              {% endif %}{% if perms.netbox_ping.delete_sshjumphost %}<a href="{% url 'plugins:netbox_ping:sshjumphost_delete' pk=jh.pk %}" class="btn btn-sm btn-outline-danger">
+                <span class="mdi mdi-delete"></span> {% trans "Delete" %}
+              </a>{% endif %}
             </td>
           </tr>
           {% endfor %}
@@ -55,7 +58,7 @@
 </div>
 {% else %}
 <div class="alert alert-info">
-  No SSH Jumphosts configured yet. Click <strong>Add Jumphost</strong> to create one.
+  {% blocktrans trimmed %}No SSH Jumphosts configured yet. Click <strong>Add Jumphost</strong> to create one.{% endblocktrans %}
 </div>
 {% endif %}
 {% endblock %}

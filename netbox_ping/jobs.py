@@ -1,29 +1,134 @@
+"""
+Background jobs for netbox-ping.
+
+Execution / permission model
+----------------------------
+* **User-initiated jobs** (manual scan/discover/single ping from the UI or API) are enqueued with
+  ``user=request.user``. At run time the job re-checks with :func:`netbox_ping.utils.ensure_user_may_run` that
+  the user is still active, can still *view* the target object (``Model.objects.restrict(user, 'view')``) and
+  holds the model permissions of :data:`netbox_ping.utils.ACTION_PERMISSIONS`. If not, the job fails cleanly.
+* **Scheduled jobs** (self-rescheduled scans/discoveries, ``ScheduleRecoveryJob``, ``EmailDigestJob``) have
+  ``job.user = None`` and run as the plugin's *system* actor. They are only created by the plugin itself from
+  administrator-controlled configuration (PluginSettings / PrefixSchedule, which require plugin permissions to
+  edit), so no per-user object permission applies; their scope is bounded by that configuration
+  (``max_prefix_size``, discovery target limit, stale-removal safeguards).
+* Expected failures (permission denied, discovery target too large, SSH unavailable without fallback, IP or
+  prefix deleted) mark the job as *failed* with a readable ``job.error`` instead of an error traceback.
+"""
+
 import logging
 from datetime import timedelta
 
+from django.core.exceptions import PermissionDenied
+from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
+from netbox.plugins import get_plugin_config
 from netbox.jobs import JobRunner, system_job
+
 from .models import PluginSettings
+from .utils import ensure_user_may_run
+
+try:  # NetBox >= 4.x
+    from core.exceptions import JobFailed
+except ImportError:  # pragma: no cover - very old NetBox
+    class JobFailed(Exception):
+        pass
 
 logger = logging.getLogger('netbox.netbox_ping')
+
+
+SCAN_JOB_TIMEOUT = 1800
 
 
 def _resolve_jumphost(prefix, settings):
     """
     Returns (SSHJumpHost|None, fallback_to_local: bool).
-    None means: use local ping.
+    None means: use local ping. Kept for backward compatibility; see utils.resolve_jumphost.
     """
+    from .utils import resolve_jumphost
+    return resolve_jumphost(prefix, settings)
+
+
+def _fail(runner, message):
+    """Mark the running job as failed with a user-readable message (no traceback)."""
+    runner.logger.error(message)
+    runner.job.error = message
+    raise JobFailed(message)
+
+
+def _within_auto_schedule(prefix, settings):
+    """False if global scheduling must skip the prefix because of ``max_prefix_size``."""
+    from ipam.models import Prefix
+
+    from .utils import auto_schedule_filter
+
+    return Prefix.objects.filter(auto_schedule_filter(settings), pk=prefix.pk).exists()
+
+
+def _current_user(runner):
+    """
+    Reload the job's user: the pickled instance carries the permissions held at enqueue time. A deleted or
+    deactivated user fails the job; it never falls back to the system actor.
+    """
+    from django.contrib.auth import get_user_model
+
+    if runner.job.user_id is None:
+        return None
+    user = get_user_model().objects.filter(pk=runner.job.user_id, is_active=True).first()
+    if user is None:
+        _fail(runner, 'The user who started this job is no longer active.')
+    return user
+
+
+def _retention_allowed():
+    """Whether jobs may delete or expire stored records. Only a literal True counts, so a typo keeps the data."""
+    return get_plugin_config('netbox_ping', 'housekeeping_enabled') is True
+
+
+def _cancel_tracked_job(job_class, job_id):
+    """
+    Delete the queued job recorded for a prefix. The stored ID is a plain integer, so the name is checked as well:
+    it must never remove a job that does not belong to ``job_class``.
+    """
+    from core.models import Job as CoreJob
+
+    CoreJob.objects.filter(
+        pk=job_id, name__startswith=job_class.name, status__in=['pending', 'scheduled'],
+    ).delete()
+
+
+def _job_is_active(job_id, statuses):
+    """True if the job is in ``statuses``; a "running" job older than twice the job timeout is dead."""
+    from core.models import Job as CoreJob
+
+    dead = Q(status='running', started__lt=timezone.now() - timedelta(seconds=2 * SCAN_JOB_TIMEOUT))
+    return CoreJob.objects.filter(pk=job_id, status__in=statuses).exclude(dead).exists()
+
+
+def _still_wanted(kind, prefix, settings):
+    """Whether an automatic ``kind`` ('scan' or 'discover') run is still enabled for this prefix."""
     from .models import PrefixSchedule
-    if not settings.ssh_jumphost_enabled:
-        return None, True
-    if prefix is None:
-        return settings.default_jumphost, settings.ssh_fallback_to_local
+
     schedule = PrefixSchedule.objects.filter(prefix=prefix).first()
-    if schedule:
-        jh = schedule.get_effective_jumphost(settings)
+    if schedule is None:
+        enabled = settings.auto_scan_enabled if kind == 'scan' else settings.auto_discover_enabled
     else:
-        jh = settings.default_jumphost
-    return jh, settings.ssh_fallback_to_local
+        enabled = getattr(schedule, f'is_{kind}_enabled')(settings)
+    if not enabled:
+        return False
+    explicit = schedule is not None and getattr(schedule, f'{kind}_mode') == 'custom_on'
+    return explicit or _within_auto_schedule(prefix, settings)
+
+
+def _discovery_allowed(prefix):
+    """False if the prefix exceeds the discovery target limit (scheduling must not loop on it)."""
+    from .utils import DiscoveryTargetLimitError, validate_discovery_target
+    try:
+        validate_discovery_target(prefix)
+    except DiscoveryTargetLimitError:
+        return False
+    return True
 
 
 def _label_job(job, name):
@@ -31,8 +136,8 @@ def _label_job(job, name):
     try:
         from core.models import Job as CoreJob
         CoreJob.objects.filter(pk=job.pk).update(name=name)
-    except Exception:
-        pass
+    except Exception as e:  # noqa: BLE001 - cosmetic only; must never break the job
+        logger.debug(f'Could not label job: {type(e).__name__}')
 
 
 def _schedule_next_scan(prefix, settings):
@@ -45,7 +150,6 @@ def _schedule_next_scan(prefix, settings):
     linked jobs for it).
     """
     from .models import PrefixSchedule, SubnetScanResult
-    from core.models import Job as CoreJob
 
     schedule = PrefixSchedule.objects.filter(prefix=prefix).first()
     if schedule:
@@ -54,17 +158,23 @@ def _schedule_next_scan(prefix, settings):
     else:
         enabled = settings.auto_scan_enabled
         interval = settings.auto_scan_interval
+    if enabled and not (schedule and schedule.scan_mode == 'custom_on'):
+        enabled = _within_auto_schedule(prefix, settings)
 
-    ssr, _ = SubnetScanResult.objects.get_or_create(prefix=prefix)
+    ssr = SubnetScanResult.objects.filter(prefix=prefix).first()
+    if ssr is None:
+        if not (enabled and interval > 0):
+            return
+        ssr, _ = SubnetScanResult.objects.get_or_create(prefix=prefix)
 
     if enabled and interval > 0:
         next_at = timezone.now() + timedelta(minutes=interval)
 
         # Cancel the previously scheduled job if still pending/scheduled
         if ssr.scan_job_id:
-            CoreJob.objects.filter(pk=ssr.scan_job_id, status__in=['pending', 'scheduled']).delete()
+            _cancel_tracked_job(PrefixScanJob, ssr.scan_job_id)
 
-        job = PrefixScanJob.enqueue(data={'prefix_id': prefix.pk}, schedule_at=next_at)
+        job = PrefixScanJob.enqueue(data={'prefix_id': prefix.pk}, job_timeout=SCAN_JOB_TIMEOUT, schedule_at=next_at)
         _label_job(job, f'Prefix Scan: {prefix.prefix}')
         ssr.next_scan_at = next_at
         ssr.scan_job_id = job.pk
@@ -73,7 +183,7 @@ def _schedule_next_scan(prefix, settings):
     else:
         # Auto-scan disabled — cancel existing job and clear timestamps
         if ssr.scan_job_id:
-            CoreJob.objects.filter(pk=ssr.scan_job_id, status__in=['pending', 'scheduled']).delete()
+            _cancel_tracked_job(PrefixScanJob, ssr.scan_job_id)
         ssr.next_scan_at = None
         ssr.scan_job_id = None
         ssr.save(update_fields=['next_scan_at', 'scan_job_id'])
@@ -85,7 +195,6 @@ def _schedule_next_discover(prefix, settings):
     Uses SubnetScanResult.discover_job_id for deduplication (same reason as scan).
     """
     from .models import PrefixSchedule, SubnetScanResult
-    from core.models import Job as CoreJob
 
     schedule = PrefixSchedule.objects.filter(prefix=prefix).first()
     if schedule:
@@ -94,16 +203,27 @@ def _schedule_next_discover(prefix, settings):
     else:
         enabled = settings.auto_discover_enabled
         interval = settings.auto_discover_interval
+    if enabled and not (schedule and schedule.discover_mode == 'custom_on'):
+        enabled = _within_auto_schedule(prefix, settings)
 
-    ssr, _ = SubnetScanResult.objects.get_or_create(prefix=prefix)
+    if enabled and interval > 0 and not _discovery_allowed(prefix):
+        # Too large to enumerate: never schedule (would fail on every run). Treated like "disabled" below.
+        logger.warning(f'Not scheduling discovery of {prefix.prefix}: exceeds the discovery target limit')
+        enabled = False
+
+    ssr = SubnetScanResult.objects.filter(prefix=prefix).first()
+    if ssr is None:
+        if not (enabled and interval > 0):
+            return
+        ssr, _ = SubnetScanResult.objects.get_or_create(prefix=prefix)
 
     if enabled and interval > 0:
         next_at = timezone.now() + timedelta(minutes=interval)
 
         if ssr.discover_job_id:
-            CoreJob.objects.filter(pk=ssr.discover_job_id, status__in=['pending', 'scheduled']).delete()
+            _cancel_tracked_job(PrefixDiscoverJob, ssr.discover_job_id)
 
-        job = PrefixDiscoverJob.enqueue(data={'prefix_id': prefix.pk}, schedule_at=next_at)
+        job = PrefixDiscoverJob.enqueue(data={'prefix_id': prefix.pk}, job_timeout=SCAN_JOB_TIMEOUT, schedule_at=next_at)
         _label_job(job, f'Prefix Discover: {prefix.prefix}')
         ssr.next_discover_at = next_at
         ssr.discover_job_id = job.pk
@@ -111,7 +231,7 @@ def _schedule_next_discover(prefix, settings):
         logger.debug(f'Scheduled next discover of {prefix.prefix} at {next_at}')
     else:
         if ssr.discover_job_id:
-            CoreJob.objects.filter(pk=ssr.discover_job_id, status__in=['pending', 'scheduled']).delete()
+            _cancel_tracked_job(PrefixDiscoverJob, ssr.discover_job_id)
         ssr.next_discover_at = None
         ssr.discover_job_id = None
         ssr.save(update_fields=['next_discover_at', 'discover_job_id'])
@@ -122,27 +242,72 @@ def _schedule_next_digest(settings):
     Compute next_digest_at and enqueue an EmailDigestJob if email is enabled.
     Cancels any existing scheduled digest job if email is disabled.
     """
-    if not settings.email_notifications_enabled or settings.email_digest_interval <= 0:
-        # Use queryset update (not instance.save) to avoid triggering post_save
-        # signal on PluginSettings which would cause infinite recursion.
-        settings.__class__.objects.filter(pk=settings.pk).update(next_digest_at=None)
-        _cancel_scheduled_digest_jobs()
-        return
+    with transaction.atomic():
+        # Callers can hold an old snapshot (a long rescheduling or digest run): decide on the stored row, locked
+        # against a concurrent save, so a stale job cannot clear the boundary of a fresh activation.
+        current = type(settings).objects.select_for_update().get(pk=settings.pk)
+        row = type(settings).objects.filter(pk=current.pk)
 
-    next_at = timezone.now() + timedelta(minutes=settings.email_digest_interval)
-    settings.__class__.objects.filter(pk=settings.pk).update(next_digest_at=next_at)
-    EmailDigestJob.enqueue_once(schedule_at=next_at)
+        if not current.email_notifications_enabled or current.email_digest_interval <= 0:
+            # Queryset update (not instance.save) to avoid the post_save signal, which would recurse.
+            row.update(next_digest_at=None)
+            if not current.email_notifications_enabled:
+                row.update(email_digest_since=None)  # the next activation starts a new boundary
+            _cancel_scheduled_digest_jobs()
+            return
+
+        next_at = timezone.now() + timedelta(minutes=current.email_digest_interval)
+        row.update(next_digest_at=next_at)
+        # Not enqueue_once(): when called from a running digest job it would delete that job's own record.
+        _cancel_scheduled_digest_jobs()
+        EmailDigestJob.enqueue(schedule_at=next_at)
     logger.debug(f'Scheduled next email digest at {next_at}')
 
 
 def _cancel_scheduled_digest_jobs():
     """Cancel any pending/scheduled EmailDigestJob entries."""
     try:
-        EmailDigestJob.get_jobs().filter(
-            status__in=['pending', 'scheduled']
-        ).delete()
-    except Exception:
-        pass
+        with transaction.atomic():  # savepoint: a failed delete must not abort the caller's transaction
+            EmailDigestJob.get_jobs().filter(
+                status__in=['pending', 'scheduled']
+            ).delete()
+    except Exception as e:  # noqa: BLE001 - best-effort cleanup
+        logger.debug(f'Could not cancel scheduled digest jobs: {type(e).__name__}')
+
+
+def enqueue_reschedule():
+    """Queue one rescheduling run; a run that has not started yet already covers the latest settings."""
+    if not RescheduleJob.get_jobs().filter(status='pending').exists():
+        RescheduleJob.enqueue(job_timeout=SCAN_JOB_TIMEOUT)
+
+
+class RescheduleJob(JobRunner):
+    """Apply changed PluginSettings to every prefix schedule, outside the web request."""
+
+    class Meta:
+        name = 'Reschedule Ping Jobs'
+
+    def run(self, *args, **kwargs):
+        from ipam.models import Prefix
+
+        from .models import PrefixSchedule, SubnetScanResult
+        from .utils import auto_schedule_filter
+
+        settings = PluginSettings.load()
+        schedules = {s.prefix_id: s for s in PrefixSchedule.objects.all()}
+        count = 0
+        queued = SubnetScanResult.objects.filter(Q(scan_job_id__isnull=False) | Q(discover_job_id__isnull=False))
+        wanted = Prefix.objects.filter(auto_schedule_filter(settings) | Q(pk__in=queued.values('prefix_id')))
+        for prefix in wanted.iterator(chunk_size=500):
+            schedule = schedules.get(prefix.pk)
+            # Prefixes with their own mode manage their own schedule
+            if not schedule or schedule.scan_mode == 'follow_global':
+                _schedule_next_scan(prefix, settings)
+            if not schedule or schedule.discover_mode == 'follow_global':
+                _schedule_next_discover(prefix, settings)
+            count += 1
+        _schedule_next_digest(settings)
+        self.logger.info(f'Rescheduled {count} prefixes')
 
 
 class PrefixScanJob(JobRunner):
@@ -153,10 +318,14 @@ class PrefixScanJob(JobRunner):
 
     def run(self, data=None, **kwargs):
         from ipam.models import Prefix
-        from .utils import scan_prefix
-        from .models import SubnetScanResult
 
-        prefix = Prefix.objects.get(pk=data['prefix_id'])
+        from .models import SubnetScanResult
+        from .utils import SSHError, scan_prefix
+
+        data = data or {}
+        prefix = Prefix.objects.filter(pk=data.get('prefix_id')).first()
+        if prefix is None:
+            _fail(self, f'Prefix {data.get("prefix_id")} no longer exists')
         _label_job(self.job, f'Prefix Scan: {prefix.prefix}')
         is_manual = bool(data.get('manual', False))
 
@@ -172,31 +341,48 @@ class PrefixScanJob(JobRunner):
                 )
                 return
 
+        if not is_manual and not _still_wanted('scan', prefix, PluginSettings.load()):
+            self.logger.info(f'Automatic scanning of {prefix.prefix} is no longer enabled')
+            _schedule_next_scan(prefix, PluginSettings.load())  # cancels and clears the schedule
+            return
+
+        user = _current_user(self)
+        try:
+            ensure_user_may_run(user, prefix, 'scan')
+        except PermissionDenied as e:
+            _fail(self, str(e))
+
         settings = PluginSettings.load()
-        jumphost, fallback = _resolve_jumphost(prefix, settings)
+        try:
+            jumphost, fallback = _resolve_jumphost(prefix, settings)
+        except SSHError as e:
+            _fail(self, f'Scan of {prefix.prefix} aborted: {e}')
 
         self.logger.info(f'Starting scan of prefix {prefix.prefix}')
-        print(f'[Prefix Scan] Starting scan of {prefix.prefix}', flush=True)
-        result = scan_prefix(
-            prefix,
-            dns_servers=settings.get_dns_servers(),
-            perform_dns=settings.perform_dns_lookup,
-            max_workers=settings.ping_concurrency,
-            ping_timeout=settings.ping_timeout,
-            ping_count=getattr(settings, 'ping_count', 2),
-            dns_settings=settings,
-            job_logger=self.logger,
-            skip_reserved=settings.skip_reserved_ips,
-            stale_check=not is_manual,
-            jumphost=jumphost,
-            fallback_to_local=fallback,
-        )
+        try:
+            result = scan_prefix(
+                prefix,
+                dns_servers=settings.get_dns_servers(),
+                perform_dns=settings.perform_dns_lookup,
+                max_workers=settings.ping_concurrency,
+                ping_timeout=settings.ping_timeout,
+                ping_count=getattr(settings, 'ping_count', 2),
+                dns_settings=settings,
+                job_logger=self.logger,
+                skip_reserved=settings.skip_reserved_ips,
+                stale_check=not is_manual,
+                user=user,
+                jumphost=jumphost,
+                fallback_to_local=fallback,
+            )
+        except SSHError as e:
+            _fail(self, f'Scan of {prefix.prefix} aborted: {e}')
         skipped_str = f', {result["skipped"]} skipped' if result.get('skipped') else ''
-        self.logger.info(f'Scan complete: {result["up"]}/{result["total"]} hosts up{skipped_str}')
-        print(f'[Prefix Scan] Complete: {result["up"]}/{result["total"]} hosts up{skipped_str}', flush=True)
+        errors_str = f', {result["errors"]} errors' if result.get('errors') else ''
+        self.logger.info(f'Scan complete: {result["up"]}/{result["total"]} hosts up{skipped_str}{errors_str}')
 
         # Schedule the next scan (resets countdown whether triggered manually or auto)
-        _schedule_next_scan(prefix, settings)
+        _schedule_next_scan(prefix, PluginSettings.load())  # settings may have changed meanwhile
 
 
 class PrefixDiscoverJob(JobRunner):
@@ -207,10 +393,14 @@ class PrefixDiscoverJob(JobRunner):
 
     def run(self, data=None, **kwargs):
         from ipam.models import Prefix
-        from .utils import discover_prefix
-        from .models import SubnetScanResult
 
-        prefix = Prefix.objects.get(pk=data['prefix_id'])
+        from .models import SubnetScanResult
+        from .utils import DiscoveryTargetLimitError, SSHError, discover_prefix
+
+        data = data or {}
+        prefix = Prefix.objects.filter(pk=data.get('prefix_id')).first()
+        if prefix is None:
+            _fail(self, f'Prefix {data.get("prefix_id")} no longer exists')
         _label_job(self.job, f'Prefix Discover: {prefix.prefix}')
         is_manual = bool(data.get('manual', False))
 
@@ -223,170 +413,90 @@ class PrefixDiscoverJob(JobRunner):
             )
             return
 
+        if not is_manual and not _still_wanted('discover', prefix, PluginSettings.load()):
+            self.logger.info(f'Automatic discovery of {prefix.prefix} is no longer enabled')
+            _schedule_next_discover(prefix, PluginSettings.load())
+            return
+
+        user = _current_user(self)
+        try:
+            ensure_user_may_run(user, prefix, 'discover')
+        except PermissionDenied as e:
+            _fail(self, str(e))
+
         settings = PluginSettings.load()
-        jumphost, fallback = _resolve_jumphost(prefix, settings)
+        try:
+            jumphost, fallback = _resolve_jumphost(prefix, settings)
+        except SSHError as e:
+            _fail(self, f'Discovery of {prefix.prefix} aborted: {e}')
 
         self.logger.info(f'Starting discovery of prefix {prefix.prefix}')
-        print(f'[Prefix Discover] Starting discovery of {prefix.prefix}', flush=True)
-        result = discover_prefix(
-            prefix,
-            dns_servers=settings.get_dns_servers(),
-            perform_dns=settings.perform_dns_lookup,
-            max_workers=settings.ping_concurrency,
-            ping_timeout=settings.ping_timeout,
-            ping_count=getattr(settings, 'ping_count', 2),
-            dns_settings=settings,
-            job_logger=self.logger,
-            jumphost=jumphost,
-            fallback_to_local=fallback,
-        )
+        try:
+            result = discover_prefix(
+                prefix,
+                dns_servers=settings.get_dns_servers(),
+                perform_dns=settings.perform_dns_lookup,
+                max_workers=settings.ping_concurrency,
+                ping_timeout=settings.ping_timeout,
+                ping_count=getattr(settings, 'ping_count', 2),
+                dns_settings=settings,
+                job_logger=self.logger,
+                jumphost=jumphost,
+                fallback_to_local=fallback,
+                user=user,
+            )
+        except DiscoveryTargetLimitError as e:
+            # Clears any pending scheduled discovery for this prefix instead of re-enqueueing it forever.
+            _schedule_next_discover(prefix, settings)
+            _fail(self, str(e))
+        except SSHError as e:
+            _fail(self, f'Discovery of {prefix.prefix} aborted: {e}')
+        errors_str = f' ({result["errors"]} errors)' if result.get('errors') else ''
         self.logger.info(
             f'Discovery complete: found {len(result["discovered"])} new IPs '
-            f'out of {result["total_scanned"]} scanned'
-        )
-        print(
-            f'[Prefix Discover] Complete: {len(result["discovered"])} new IPs '
-            f'out of {result["total_scanned"]} scanned', flush=True
+            f'out of {result["total_scanned"]} scanned{errors_str}'
         )
 
         # Schedule the next discovery
-        _schedule_next_discover(prefix, settings)
+        _schedule_next_discover(prefix, PluginSettings.load())  # settings may have changed meanwhile
 
 
 class SingleIPPingJob(JobRunner):
-    """Background job to ping a single IP address."""
+    """
+    Background job to ping a single IP address.
+
+    Enqueue with ``SingleIPPingJob.enqueue(data={'ip_address_id': ip_obj.pk}, user=request.user)``. The work is done by
+    :func:`netbox_ping.utils.execute_single_ping`, which shares its persistence logic with prefix scans.
+    """
 
     class Meta:
         name = 'Single IP Ping'
 
     def run(self, *args, **kwargs):
-        from django.utils import timezone as tz
-        from .utils import ping_host, resolve_dns, _compute_dns_sync
-        from .models import PingResult, PingHistory, DnsHistory, ScanEvent
+        from ipam.models import IPAddress
 
-        from ipam.models import Prefix
+        from .utils import SSHError, execute_single_ping
 
-        ip_obj = self.job.object
-        ip_str = str(ip_obj.address.ip)
+        ip_id = (kwargs.get('data') or {}).get('ip_address_id')
+        ip_obj = IPAddress.objects.filter(pk=ip_id).first() if ip_id else None
+        if ip_obj is None:
+            _fail(self, 'IP address no longer exists')
+
+        user = _current_user(self)
         settings = PluginSettings.load()
-        dns_servers = settings.get_dns_servers()
-
-        # Resolve jumphost: find the most specific containing prefix for this IP
-        parent_prefix = Prefix.objects.filter(
-            prefix__net_contains_or_equals=str(ip_obj.address.ip),
-            vrf=ip_obj.vrf,
-        ).order_by('-prefix__prefixlen').first()
-        jumphost, fallback = _resolve_jumphost(parent_prefix, settings)
-
-        self.logger.info(f'Pinging {ip_str}')
-
-        from .utils import _start_ssh_master, _stop_ssh_master
-
-        ssh_socket = None
-        ssh_target = None
-        socket_path = None
-        if jumphost:
-            socket_path = f'/tmp/netbox-ping-single-{jumphost.pk}-{ip_obj.pk}.sock'
-            try:
-                _start_ssh_master(jumphost, socket_path)
-                ssh_socket = socket_path
-                ssh_target = f'{jumphost.username}@{jumphost.host}'
-                self.logger.info(f'SSH master to {jumphost.host} established')
-            except Exception as e:
-                if fallback:
-                    self.logger.warning(f'SSH master to {jumphost.host} failed, falling back to local: {e}')
-                else:
-                    raise
-
+        self.logger.info(f'Pinging {ip_obj.address.ip}')
         try:
-            ping_data = ping_host(ip_str, count=getattr(settings, 'ping_count', 2), timeout=settings.ping_timeout, ssh_socket=ssh_socket, ssh_target=ssh_target)
-        finally:
-            if ssh_socket and jumphost and socket_path:
-                _stop_ssh_master(jumphost, socket_path)
+            result = execute_single_ping(ip_obj, settings, job_logger=self.logger, user=user)
+        except PermissionDenied as e:
+            _fail(self, str(e))
+        except SSHError as e:
+            _fail(self, f'Ping of {ip_obj.address.ip} aborted: {e}')
 
-        dns_name = ''
-        dns_attempted = False
-        if settings.perform_dns_lookup and ping_data['is_reachable']:
-            dns_attempted = True
-            dns_name = resolve_dns(ip_str, dns_servers)
-
-        now = tz.now()
-        existing_last_seen = None
-        try:
-            existing = PingResult.objects.get(ip_address=ip_obj)
-            existing_last_seen = existing.last_seen
-            # Detect state changes for digest events
-            if not existing.is_skipped:
-                if existing.is_reachable and not ping_data['is_reachable']:
-                    ScanEvent.objects.create(
-                        event_type='ip_went_down',
-                        ip_address=ip_obj,
-                        detail={
-                            'dns_name': existing.dns_name or '',
-                            'last_response_ms': existing.response_time_ms,
-                        },
-                    )
-                elif not existing.is_reachable and ping_data['is_reachable']:
-                    ScanEvent.objects.create(
-                        event_type='ip_came_up',
-                        ip_address=ip_obj,
-                        detail={
-                            'dns_name': dns_name or existing.dns_name or '',
-                            'response_time_ms': ping_data['response_time_ms'],
-                        },
-                    )
-        except PingResult.DoesNotExist:
-            pass
-
-        PingResult.objects.update_or_create(
-            ip_address=ip_obj,
-            defaults={
-                'is_reachable': ping_data['is_reachable'],
-                'is_skipped': False,
-                'response_time_ms': ping_data['response_time_ms'],
-                'dns_name': dns_name or (
-                    PingResult.objects.filter(ip_address=ip_obj)
-                    .values_list('dns_name', flat=True).first() or ''
-                ),
-                'last_checked': now,
-                'last_seen': now if ping_data['is_reachable'] else existing_last_seen,
-            },
-        )
-        PingHistory.objects.create(
-            ip_address=ip_obj,
-            is_reachable=ping_data['is_reachable'],
-            response_time_ms=ping_data['response_time_ms'],
-            dns_name=dns_name,
-            checked_at=now,
-        )
-
-        # DNS sync
-        if settings.dns_sync_to_netbox:
-            current_netbox_dns = ip_obj.dns_name or ''
-            should_update, new_value = _compute_dns_sync(
-                dns_name, ping_data['is_reachable'], dns_attempted,
-                current_netbox_dns, settings,
-            )
-            if should_update:
-                ip_obj.dns_name = new_value
-                ip_obj.save(update_fields=['dns_name'])
-                DnsHistory.objects.create(
-                    ip_address=ip_obj,
-                    old_dns_name=current_netbox_dns,
-                    new_dns_name=new_value,
-                    changed_at=now,
-                )
-                ScanEvent.objects.create(
-                    event_type='dns_changed',
-                    ip_address=ip_obj,
-                    detail={
-                        'old_dns': current_netbox_dns,
-                        'new_dns': new_value,
-                    },
-                )
-
-        status = 'up' if ping_data['is_reachable'] else 'down'
-        self.logger.info(f'{ip_str} is {status}')
+        if result['outcome'].is_failure:
+            _fail(self, f'Could not check {result["ip"]} ({result["outcome"]}): {result["error"]}')
+        status = 'up' if result['is_reachable'] else 'down'
+        rtt = f' ({result["response_time_ms"]} ms)' if result['response_time_ms'] is not None else ''
+        self.logger.info(f'{result["ip"]} is {status}{rtt}')
 
 
 @system_job(interval=1440)
@@ -407,8 +517,8 @@ class ScheduleRecoveryJob(JobRunner):
 
     def run(self, *args, **kwargs):
         from ipam.models import Prefix
+
         from .models import PrefixSchedule, SubnetScanResult
-        from core.models import Job as CoreJob
 
         settings = PluginSettings.load()
         now = timezone.now()
@@ -422,10 +532,10 @@ class ScheduleRecoveryJob(JobRunner):
             for sr in SubnetScanResult.objects.all()
         }
 
-        # Only consider prefixes at or smaller than the configured max size
-        prefixes = list(Prefix.objects.filter(
-            prefix__net_mask_length__gte=settings.max_prefix_size
-        ))
+        from .utils import auto_schedule_filter
+
+        explicit = PrefixSchedule.objects.filter(Q(scan_mode='custom_on') | Q(discover_mode='custom_on'))
+        prefixes = list(Prefix.objects.filter(auto_schedule_filter(settings) | Q(pk__in=explicit.values('prefix_id'))))
 
         recovered_scan = 0
         recovered_discover = 0
@@ -447,17 +557,20 @@ class ScheduleRecoveryJob(JobRunner):
                 scan_interval = settings.auto_scan_interval
                 discover_enabled = settings.auto_discover_enabled
                 discover_interval = settings.auto_discover_interval
+            # Never bootstrap/recover discovery of prefixes beyond the discovery target limit
+            if discover_enabled and not _discovery_allowed(prefix):
+                discover_enabled = False
 
             # --- Helpers: check active jobs via stored PK (Prefix is not a
             #     JobsMixin model, so instance-linked jobs are not supported) ---
             def _has_active_scan(statuses):
-                if ssr and ssr.scan_job_id:
-                    return CoreJob.objects.filter(pk=ssr.scan_job_id, status__in=statuses).exists()
+                if ssr and ssr.scan_job_id:  # noqa: B023 - called within the same iteration
+                    return _job_is_active(ssr.scan_job_id, statuses)  # noqa: B023 - called within the same iteration
                 return False
 
             def _has_active_discover(statuses):
-                if ssr and ssr.discover_job_id:
-                    return CoreJob.objects.filter(pk=ssr.discover_job_id, status__in=statuses).exists()
+                if ssr and ssr.discover_job_id:  # noqa: B023 - called within the same iteration
+                    return _job_is_active(ssr.discover_job_id, statuses)  # noqa: B023 - called within the same iteration
                 return False
 
             # --- Scan recovery / bootstrap ---
@@ -469,7 +582,7 @@ class ScheduleRecoveryJob(JobRunner):
                         # fire simultaneously and perpetuate the thundering herd.
                         if not _has_active_scan(['pending', 'scheduled', 'running']):
                             run_at = now + timedelta(seconds=recovered_scan * 30)
-                            job = PrefixScanJob.enqueue(data={'prefix_id': prefix.pk}, schedule_at=run_at)
+                            job = PrefixScanJob.enqueue(data={'prefix_id': prefix.pk}, job_timeout=SCAN_JOB_TIMEOUT, schedule_at=run_at)
                             _label_job(job, f'Prefix Scan: {prefix.prefix}')
                             ssr.scan_job_id = job.pk
                             ssr.next_scan_at = run_at  # must update so next restart sees a future ts
@@ -478,7 +591,7 @@ class ScheduleRecoveryJob(JobRunner):
                     else:
                         # Future — re-enqueue if job was lost (e.g. Redis wipe)
                         if not _has_active_scan(['pending', 'scheduled']):
-                            job = PrefixScanJob.enqueue(data={'prefix_id': prefix.pk}, schedule_at=ssr.next_scan_at)
+                            job = PrefixScanJob.enqueue(data={'prefix_id': prefix.pk}, job_timeout=SCAN_JOB_TIMEOUT, schedule_at=ssr.next_scan_at)
                             _label_job(job, f'Prefix Scan: {prefix.prefix}')
                             ssr.scan_job_id = job.pk
                             ssr.save(update_fields=['scan_job_id'])
@@ -489,12 +602,12 @@ class ScheduleRecoveryJob(JobRunner):
                         next_at = now + timedelta(minutes=scan_interval)
                         if ssr:
                             ssr.next_scan_at = next_at
-                            job = PrefixScanJob.enqueue(data={'prefix_id': prefix.pk}, schedule_at=next_at)
+                            job = PrefixScanJob.enqueue(data={'prefix_id': prefix.pk}, job_timeout=SCAN_JOB_TIMEOUT, schedule_at=next_at)
                             _label_job(job, f'Prefix Scan: {prefix.prefix}')
                             ssr.scan_job_id = job.pk
                             ssr.save(update_fields=['next_scan_at', 'scan_job_id'])
                         else:
-                            job = PrefixScanJob.enqueue(data={'prefix_id': prefix.pk}, schedule_at=next_at)
+                            job = PrefixScanJob.enqueue(data={'prefix_id': prefix.pk}, job_timeout=SCAN_JOB_TIMEOUT, schedule_at=next_at)
                             _label_job(job, f'Prefix Scan: {prefix.prefix}')
                             ssr = SubnetScanResult.objects.create(
                                 prefix=prefix, next_scan_at=next_at, scan_job_id=job.pk
@@ -508,7 +621,7 @@ class ScheduleRecoveryJob(JobRunner):
                     if ssr.next_discover_at <= now:
                         if not _has_active_discover(['pending', 'scheduled', 'running']):
                             run_at = now + timedelta(seconds=recovered_discover * 30)
-                            job = PrefixDiscoverJob.enqueue(data={'prefix_id': prefix.pk}, schedule_at=run_at)
+                            job = PrefixDiscoverJob.enqueue(data={'prefix_id': prefix.pk}, job_timeout=SCAN_JOB_TIMEOUT, schedule_at=run_at)
                             _label_job(job, f'Prefix Discover: {prefix.prefix}')
                             ssr.discover_job_id = job.pk
                             ssr.next_discover_at = run_at  # update so next restart sees a future ts
@@ -516,8 +629,7 @@ class ScheduleRecoveryJob(JobRunner):
                             recovered_discover += 1
                     else:
                         if not _has_active_discover(['pending', 'scheduled']):
-                            job = PrefixDiscoverJob.enqueue(
-                                data={'prefix_id': prefix.pk}, schedule_at=ssr.next_discover_at
+                            job = PrefixDiscoverJob.enqueue(data={'prefix_id': prefix.pk}, job_timeout=SCAN_JOB_TIMEOUT, schedule_at=ssr.next_discover_at
                             )
                             _label_job(job, f'Prefix Discover: {prefix.prefix}')
                             ssr.discover_job_id = job.pk
@@ -528,14 +640,14 @@ class ScheduleRecoveryJob(JobRunner):
                         next_at = now + timedelta(minutes=discover_interval)
                         if ssr:
                             ssr.next_discover_at = next_at
-                            job = PrefixDiscoverJob.enqueue(data={'prefix_id': prefix.pk}, schedule_at=next_at)
+                            job = PrefixDiscoverJob.enqueue(data={'prefix_id': prefix.pk}, job_timeout=SCAN_JOB_TIMEOUT, schedule_at=next_at)
                             _label_job(job, f'Prefix Discover: {prefix.prefix}')
                             ssr.discover_job_id = job.pk
                             ssr.save(update_fields=['next_discover_at', 'discover_job_id'])
                         else:
                             ssr = SubnetScanResult.objects.get_or_create(prefix=prefix)[0]
                             ssr.next_discover_at = next_at
-                            job = PrefixDiscoverJob.enqueue(data={'prefix_id': prefix.pk}, schedule_at=next_at)
+                            job = PrefixDiscoverJob.enqueue(data={'prefix_id': prefix.pk}, job_timeout=SCAN_JOB_TIMEOUT, schedule_at=next_at)
                             _label_job(job, f'Prefix Discover: {prefix.prefix}')
                             ssr.discover_job_id = job.pk
                             ssr.save(update_fields=['next_discover_at', 'discover_job_id'])
@@ -543,23 +655,37 @@ class ScheduleRecoveryJob(JobRunner):
                         bootstrapped_discover += 1
 
         # --- Email digest recovery ---
-        if settings.email_notifications_enabled and settings.email_digest_interval > 0:
-            if settings.next_digest_at:
-                has_active = EmailDigestJob.get_jobs().filter(
-                    status__in=['pending', 'scheduled']
-                ).exists()
-                if not has_active:
-                    run_at = settings.next_digest_at if settings.next_digest_at > now else now
-                    EmailDigestJob.enqueue_once(schedule_at=run_at)
+        if settings.email_notifications_enabled and settings.email_digest_interval > 0 and settings.next_digest_at:
+            has_active = EmailDigestJob.get_jobs().filter(
+                status__in=['pending', 'scheduled']
+            ).exists()
+            if not has_active:
+                run_at = max(now, settings.next_digest_at)
+                EmailDigestJob.enqueue_once(schedule_at=run_at)
 
-        # --- Housekeeping ---
+        if _retention_allowed():
+            self._housekeeping(settings, now)
+
+        total_recovered = recovered_scan + recovered_discover
+        total_bootstrapped = bootstrapped_scan + bootstrapped_discover
+        if total_recovered or total_bootstrapped:
+            msg = (
+                f'Recovered {recovered_scan} scan / {recovered_discover} discover job(s); '
+                f'bootstrapped {bootstrapped_scan} scan / {bootstrapped_discover} discover job(s)'
+            )
+            self.logger.info(msg)
+
+        self.logger.debug('Schedule recovery done')
+
+    def _housekeeping(self, settings, now):
+        """Apply retention: trim ping history, prune old scan events, expire "New" badges."""
         from .models import PingHistory
         max_records = settings.ping_history_max_records
         if max_records > 0:
             total = PingHistory.objects.count()
             if total > max_records:
                 to_delete = total - max_records
-                print(f'[Recovery] Trimming {to_delete} old history records', flush=True)
+                self.logger.info(f'Trimming {to_delete} old history records')
                 from django.db import connection
                 with connection.cursor() as cursor:
                     cursor.execute("""
@@ -571,13 +697,14 @@ class ScheduleRecoveryJob(JobRunner):
                         )
                     """, [max_records])
                     deleted = cursor.rowcount
-                print(f'[Recovery] Trimmed {deleted} history records', flush=True)
+                self.logger.info(f'Trimmed {deleted} history records')
 
-        from .models import ScanEvent, PingResult as PingResultModel
+        from .models import PingResult as PingResultModel
+        from .models import ScanEvent
         cutoff = now - timedelta(days=7)
         pruned = ScanEvent.objects.filter(created_at__lt=cutoff).delete()[0]
         if pruned:
-            print(f'[Recovery] Pruned {pruned} old scan event(s)', flush=True)
+            self.logger.info(f'Pruned {pruned} old scan event(s)')
 
         new_days = settings.new_ip_days_threshold
         if new_days > 0:
@@ -586,23 +713,11 @@ class ScheduleRecoveryJob(JobRunner):
                 is_new=True, discovered_at__lt=expiry_cutoff,
             ).update(is_new=False)
             if expired_new:
-                print(f'[Recovery] Expired "New" badge on {expired_new} IP(s)', flush=True)
+                self.logger.info(f'Expired "New" badge on {expired_new} IP(s)')
         elif new_days == 0:
             cleared = PingResultModel.objects.filter(is_new=True).update(is_new=False)
             if cleared:
-                print(f'[Recovery] Cleared {cleared} "New" badge(s) (feature disabled)', flush=True)
-
-        total_recovered = recovered_scan + recovered_discover
-        total_bootstrapped = bootstrapped_scan + bootstrapped_discover
-        if total_recovered or total_bootstrapped:
-            msg = (
-                f'Recovered {recovered_scan} scan / {recovered_discover} discover job(s); '
-                f'bootstrapped {bootstrapped_scan} scan / {bootstrapped_discover} discover job(s)'
-            )
-            self.logger.info(msg)
-            print(f'[Recovery] {msg}', flush=True)
-
-        print('[Recovery] Done', flush=True)
+                self.logger.info(f'Cleared {cleared} "New" badge(s) (feature disabled)')
 
 
 class EmailDigestJob(JobRunner):
@@ -615,59 +730,16 @@ class EmailDigestJob(JobRunner):
         name = 'Email Digest'
 
     def run(self, *args, **kwargs):
-        from django.core.mail import send_mail
-        from .models import ScanEvent, SubnetScanResult
-        from .email import build_digest_email
+        from .digest import BUSY, DISABLED, EMPTY, SENT, deliver_digest
 
         settings = PluginSettings.load()
 
-        # Gate 1: notifications enabled?
+        # Gates: notifications enabled, recipients configured, interval set
         if not settings.email_notifications_enabled:
             return
-
-        # Gate 2: any recipients?
-        raw_recipients = settings.email_recipients.strip()
-        if not raw_recipients:
+        recipients = [r.strip() for r in settings.email_recipients.split(',') if r.strip()]
+        if not recipients or settings.email_digest_interval <= 0:
             return
-        recipients = [r.strip() for r in raw_recipients.split(',') if r.strip()]
-        if not recipients:
-            return
-
-        # Gate 3: interval > 0?
-        interval = settings.email_digest_interval
-        if interval <= 0:
-            return
-
-        now = timezone.now()
-        period_start = settings.email_last_digest_sent or (now - timedelta(minutes=interval))
-        period_end = now
-
-        # Collect unsent events
-        events = list(
-            ScanEvent.objects.filter(digest_sent=False)
-            .select_related('ip_address', 'prefix')
-            .order_by('created_at')
-        )
-
-        # Collect high-utilization prefixes
-        high_util = []
-        threshold = settings.email_utilization_threshold
-        if threshold > 0:
-            for ssr in SubnetScanResult.objects.select_related('prefix').all():
-                if ssr.total_hosts > 0 and ssr.utilization >= threshold:
-                    high_util.append(ssr)
-
-        # Gate 4: skip if no changes and on_change_only
-        if settings.email_on_change_only and not events and not high_util:
-            settings.__class__.objects.filter(pk=settings.pk).update(email_last_digest_sent=now)
-            _schedule_next_digest(settings)
-            return
-
-        # Build and send email
-        subject, html_body, text_body = build_digest_email(
-            events, high_util, settings.email_include_details,
-            period_start, period_end, threshold,
-        )
 
         try:
             from django.conf import settings as django_settings
@@ -675,33 +747,30 @@ class EmailDigestJob(JobRunner):
                 getattr(django_settings, 'SERVER_EMAIL', None)
                 or getattr(django_settings, 'DEFAULT_FROM_EMAIL', 'netbox@localhost')
             )
-            send_mail(
-                subject=subject,
-                message=text_body,
-                from_email=from_email,
-                recipient_list=recipients,
-                html_message=html_body,
-                fail_silently=False,
-            )
-            msg = f'Digest email sent to {len(recipients)} recipient(s) ({len(events)} events)'
-            self.logger.info(msg)
-            print(f'[Email Digest] {msg}', flush=True)
-
-            if events:
-                event_ids = [e.pk for e in events]
-                ScanEvent.objects.filter(pk__in=event_ids).update(digest_sent=True)
-
-            settings.__class__.objects.filter(pk=settings.pk).update(email_last_digest_sent=now)
-
-            # Prune sent events older than 7 days
-            cutoff = now - timedelta(days=7)
-            pruned = ScanEvent.objects.filter(digest_sent=True, created_at__lt=cutoff).delete()[0]
-            if pruned:
-                print(f'[Email Digest] Pruned {pruned} old sent event(s)', flush=True)
-
-        except Exception as e:
+            result = deliver_digest(recipients, from_email, send_empty=not settings.email_on_change_only)
+            if result.status == SENT:
+                self.logger.info(
+                    f'Digest email sent to {len(recipients)} recipient(s) ({result.events} events)'
+                )
+                self._prune_sent_events()
+            elif result.status == DISABLED:
+                self.logger.debug('Notifications were switched off before delivery')
+            elif result.status == BUSY:
+                self.logger.info('Another digest delivery is in progress')
+            elif result.status == EMPTY:
+                self.logger.debug('Nothing to report')
+        except Exception as e:  # noqa: BLE001 - any mail backend error must still reschedule
             self.logger.error(f'Failed to send digest email: {e}')
-            print(f'[Email Digest] ERROR: {e}', flush=True)
         finally:
             # Always schedule the next digest (even on failure) so it doesn't stall
-            _schedule_next_digest(settings)
+            _schedule_next_digest(PluginSettings.load())
+
+    def _prune_sent_events(self):
+        """Retention of delivered events (opt-in, like the rest of housekeeping)."""
+        from .models import ScanEvent
+
+        if _retention_allowed():
+            cutoff = timezone.now() - timedelta(days=7)
+            pruned = ScanEvent.objects.filter(digest_sent=True, created_at__lt=cutoff).delete()[0]
+            if pruned:
+                self.logger.info(f'Pruned {pruned} old sent event(s)')
