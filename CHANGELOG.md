@@ -1,5 +1,20 @@
 # Changelog
 
+## 3.1.0 (2026-12-14)
+
+### Added
+- Optional *Ping Status* column on the Device and Virtual Machine tables, aggregated from the stored results of the
+  object's own addresses (no new tables, jobs or probes). Click the column header to sort the whole list.
+- *Maximum discovery targets*, *Maximum SSH sessions* and *Enable housekeeping* on the Settings page (superusers).
+  They override `PLUGINS_CONFIG` without a restart; an empty value or *Inherit* returns to the configured value.
+- Read-only status of `ssh_key_directory` for superusers.
+- Migration `0021` (three nullable columns; no data is changed).
+
+### Changed
+- Redesigned Settings page: compact cards, short labels and tooltips instead of explanatory paragraphs and banners.
+  History retention settings are under *Data retention*.
+- Package classifier is now `Production/Stable`.
+
 ## 3.0.0 (2026-12-12)
 
 First release of **NetBox Ping NG**, a maintained fork of netbox-ping 2.7.0 by Christian Rose.

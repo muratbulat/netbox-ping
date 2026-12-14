@@ -70,9 +70,9 @@ class TurkishTranslationTest(PingTestCase):
             (
                 url("settings"),
                 [
-                    ("Save Settings", "Ayarları kaydet"),
-                    ("Primary DNS Server", "Birincil DNS sunucusu"),
-                    ("SLA / Uptime Thresholds", "SLA / Çalışma Süresi Eşikleri"),
+                    ("Save settings", "Ayarları kaydet"),
+                    ("Primary DNS server", "Birincil DNS sunucusu"),
+                    ("SLA thresholds", "SLA eşikleri"),
                 ],
             ),
             (url("sshjumphost_list"), [("Add Jumphost", "Atlama sunucusu ekle")]),

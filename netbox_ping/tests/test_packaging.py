@@ -17,7 +17,7 @@ class PackagingTest(SimpleTestCase):
     def test_identity(self):
         self.assertEqual(
             (NetBoxPingConfig.name, NetBoxPingConfig.verbose_name, NetBoxPingConfig.version, NetBoxPingConfig.base_url),
-            ("netbox_ping", "NetBox Ping NG", "3.0.0", "netbox-ping"),
+            ("netbox_ping", "NetBox Ping NG", "3.1.0", "netbox-ping"),
         )
 
     def test_upstream_distribution_is_refused(self):

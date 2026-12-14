@@ -45,6 +45,7 @@ from django.views import View
 from ipam.models import IPAddress, Prefix
 from netbox.context import current_request
 from netbox.object_actions import BulkDelete, BulkExport
+from netbox.plugins import get_plugin_config
 from netbox.views import generic
 from utilities.views import ViewTab, register_model_view
 
@@ -62,7 +63,6 @@ from .forms import (
     may_redirect_probes,
     SubnetScanResultFilterForm,
 )
-from .jobs import _retention_allowed
 from .models import DIGEST_BACKLOG_SINCE
 from .utils import has_unconstrained_perm
 from .models import (
@@ -593,7 +593,7 @@ class PluginSettingsEditView(LoginRequiredMixin, PermissionRequiredMixin, View):
             'schedule_data': schedule_data,
             'jumphosts': SSHJumpHost.objects.all() if can_view_jumphosts else SSHJumpHost.objects.none(),
             'can_change_settings': request.user.has_perms(PERM_SETTINGS_CHANGE),
-            'housekeeping_enabled': _retention_allowed(),
+            'ssh_key_directory_configured': bool(get_plugin_config('netbox_ping', 'ssh_key_directory')),
             'digest_backlog_since': DIGEST_BACKLOG_SINCE,
         }
 

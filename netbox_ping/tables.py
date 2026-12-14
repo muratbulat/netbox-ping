@@ -3,7 +3,10 @@ from django.utils.translation import gettext_lazy as _
 from netbox.tables import NetBoxTable, columns
 from utilities.tables import register_table_column
 from ipam.tables import IPAddressTable, AnnotatedIPAddressTable, PrefixTable
+from dcim.tables import DeviceTable
+from virtualization.tables import VirtualMachineTable
 from .models import PingResult, PingHistory, SubnetScanResult, DnsHistory
+from .object_status import DevicePingColumn, VirtualMachinePingColumn
 
 
 def _uptime_cell(value, record):
@@ -207,3 +210,7 @@ register_table_column(
     'ping_status',
     PrefixTable,
 )
+
+# Aggregate status on Device and Virtual Machine tables (optional: not in their default columns)
+register_table_column(DevicePingColumn(), 'ping_status', DeviceTable)
+register_table_column(VirtualMachinePingColumn(), 'ping_status', VirtualMachineTable)

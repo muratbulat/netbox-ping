@@ -1,10 +1,13 @@
 from datetime import UTC, datetime, timedelta
 
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models, transaction
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _, pgettext_lazy
 from netbox.models import NetBoxModel
+
+from .runtime import HARD_MAX_DISCOVERY_TARGETS, MAX_SSH_SESSIONS_OVERRIDE
 
 
 INTERVAL_CHOICES = [
@@ -703,6 +706,25 @@ class PluginSettings(models.Model):
             'create the new IPAddress objects in that same VRF instead '
             'of the global table. Prevents IP duplicates across VRFs.'
         ),
+    )
+
+    # ── Overrides of PLUGINS_CONFIG (NULL = inherit, see runtime.py) ──
+    max_discovery_targets = models.PositiveIntegerField(
+        blank=True,
+        null=True,
+        validators=[MinValueValidator(1), MaxValueValidator(HARD_MAX_DISCOVERY_TARGETS)],
+        verbose_name=_('Maximum discovery targets'),
+    )
+    ssh_max_sessions = models.PositiveSmallIntegerField(
+        blank=True,
+        null=True,
+        validators=[MinValueValidator(1), MaxValueValidator(MAX_SSH_SESSIONS_OVERRIDE)],
+        verbose_name=_('Maximum SSH sessions'),
+    )
+    housekeeping_enabled = models.BooleanField(
+        blank=True,
+        null=True,
+        verbose_name=_('Enable housekeeping'),
     )
 
     class Meta:

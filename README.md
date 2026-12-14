@@ -85,12 +85,6 @@ source /opt/netbox/venv/bin/activate
 pip install netbox-ping-ng
 ```
 
-Until 3.0.0 is published on PyPI, install from source:
-
-```bash
-pip install git+https://github.com/muratbulat/netbox-ping.git
-```
-
 Add `netbox-ping-ng` to `/opt/netbox/local_requirements.txt` so NetBox upgrades keep it.
 
 Add to `configuration.py`:
@@ -128,7 +122,7 @@ the new code with the old one and nothing can detect that, so never list both in
 ### Upgrading
 
 Back up the database, upgrade the package, then run `manage.py migrate` and restart `netbox` and `netbox-rq`.
-Migration `0020` is the only one added since netbox-ping 2.7.0.
+Migrations `0020` and `0021` are the ones added since netbox-ping 2.7.0; neither changes existing values.
 
 **Housekeeping is now opt-in.** 2.7.0 trims ping history and deletes old scan events automatically; this version
 deletes nothing unless you set the following in the NetBox configuration and restart `netbox` and `netbox-rq`:
@@ -141,8 +135,8 @@ If you rely on the retention of 2.7.0, set it when you upgrade. Without it, ping
 limit, *Ping History Max Records* is not applied and "New" badges do not expire. With it, the recovery job runs when
 the worker first starts and then daily, deletes ping history above *Ping History Max Records* (default 50,000; `0`
 means unlimited), deletes scan events older than 7 days (including ones never sent by e-mail) and expires "New" badges. Deleted rows can only be recovered
-from a database backup. The option is read from the configuration file, needs no migration and is shown on the plugin
-*Settings* page. It is independent of automatic IP removal, which is controlled by *Auto-Remove*.
+from a database backup. The option can be overridden on the plugin *Settings* page (see
+[Plugin settings](#plugin-settings-plugins_confignetbox_ping)). It is independent of automatic IP removal, which is controlled by *Auto-Remove*.
 
 **E-mail digests start at activation.** Migration `0020` adds one column, `email_digest_since`. Digests only include
 events recorded since e-mail notifications were switched on; switching them off and on again starts a new boundary.
@@ -178,6 +172,13 @@ actual schema; open an issue with the (sanitized) error instead.
 - `max_prefix_size` limits IPv4 prefixes only.
 
 ### Plugin settings (`PLUGINS_CONFIG['netbox_ping']`)
+
+Superusers with permission to change the plugin settings can override `max_discovery_targets`, `ssh_max_sessions` and
+`housekeeping_enabled` on the *Settings* page (*Maximum discovery targets*, *Maximum SSH sessions*, *Enable
+housekeeping*). Overrides are stored in the database and apply to web processes and workers without a restart. Leave
+a number empty, or choose *Inherit*, to use the configured value again. Turning housekeeping on requires a
+confirmation; saving never deletes anything by itself, the next daily recovery job (or digest) does. The plugin never
+writes `configuration.py`. `ssh_key_directory` can only be set in the configuration.
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -218,7 +219,7 @@ Scheduled jobs have no user and run as the plugin's system actor, within what an
 - **Job failed: "Could not check ..."**: an execution or SSH error, not a down host. The job log names the cause.
 - **SSH jumphost configuration error**: check that the key and `known_hosts` files exist, are readable by the worker
   user and are not world-writable.
-- **Discovery refused**: discover smaller child prefixes, or raise `max_discovery_targets`.
+- **Discovery refused**: discover smaller child prefixes, or raise *Maximum discovery targets*.
 
 ## Configuration
 
@@ -272,6 +273,29 @@ NetBox core does; with transaction pooling the lock can stay behind and later di
 | Send on Change Only | Skip sending if nothing happened |
 
 Emails show state transitions per IP (e.g. Up -> Down, Down -> Stale, Stale -> Deleted) so you can see the current state at a glance.
+
+## Device and virtual machine status
+
+Add the *Ping Status* column with **Configure Table** on the Device or Virtual Machine list (it is not shown by
+default). It combines the stored ping results of the object's own addresses: the primary IPv4/IPv6 and every address
+on its enabled interfaces. Out-of-band addresses, shared addresses (anycast, VIP, VRRP, HSRP, GLBP, CARP), disabled
+interfaces and, for virtual machines, the host's addresses are not counted.
+
+| Badge | Meaning |
+|-------|---------|
+| Up | At least one address answered and none is confirmed down |
+| Partial | Some answered, some are confirmed down |
+| Down | Every address is confirmed down |
+| Unknown | Nothing answered and the results are incomplete or skipped |
+| Not checked | No address has been checked yet |
+| No IP | No eligible address |
+
+These are the **last known ICMP results**, not live checks, and say nothing about power state; the NetBox *Status*
+field is unaffected. The tooltip lists each address with interface, round-trip time and time of the last check.
+Addresses and results you may not view are left out (a result you may not view counts as not checked). Click the
+column header to sort: ascending lists Down, Partial, Unknown, Not checked, Up, then No IP. Sorting reads every object
+in the filtered list, so it takes longer on large inventories. The column cannot be filtered, and nothing is loaded
+while it is hidden.
 
 ## Navigation
 

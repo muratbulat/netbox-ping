@@ -12,7 +12,7 @@ from django.utils import timezone
 from netbox_ping.models import PluginSettings, ScanEvent
 
 UPSTREAM = "0019_pluginsettings_discover_inherit_vrf_from_prefix_and_more"
-LATEST = "0020_pluginsettings_email_digest_since"
+LATEST = "0021_pluginsettings_runtime_overrides"
 
 
 class MigrationStateTest(TransactionTestCase):

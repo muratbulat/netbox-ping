@@ -195,7 +195,7 @@ class ViewAndFormTest(PingTestCase):
         event(timedelta(days=30), "192.0.2.1/24")
         self.grant("ipam.view_ipaddress")
         make_settings(email_recipients="noc@example.com")
-        self.assertIn("1", str(self.form().fields["include_backlog"].help_text))
+        self.assertIn("(1)", str(self.form().fields["include_backlog"].label))
         form = self.form(email_notifications_enabled=True, include_backlog=True)
         self.assertTrue(form.is_valid(), form.errors)
         form.save()
@@ -250,7 +250,7 @@ class HousekeepingDefaultTest(PingTestCase):
 
     def test_settings_page_shows_the_effective_state(self):
         self.grant("netbox_ping.view_pluginsettings")
-        for value, text in ((False, "Housekeeping: disabled."), (True, "Housekeeping: enabled.")):
+        for value, text in ((False, "Inherit (disabled)"), (True, "Inherit (enabled)")):
             with override_settings(PLUGINS_CONFIG={"netbox_ping": {"housekeeping_enabled": value}}):
                 self.assertContains(self.client.get(reverse("plugins:netbox_ping:settings")), text)
 

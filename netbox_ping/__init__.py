@@ -21,7 +21,7 @@ class NetBoxPingConfig(PluginConfig):
     name = 'netbox_ping'
     verbose_name = 'NetBox Ping NG'
     description = 'Ping and discover IP addresses in NetBox'
-    version = '3.0.0'
+    version = '3.1.0'
     author = 'Christian Rose'
     base_url = 'netbox-ping'
     min_version = '4.5.0'

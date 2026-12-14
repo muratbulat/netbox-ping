@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "netbox-ping-ng"
-version = "3.0.0"
+version = "3.1.0"
 description = "NetBox Ping NG: ping, discover and monitor IP addresses in NetBox (maintained fork of netbox-ping)"
 readme = "README.md"
 license = "Apache-2.0"
@@ -16,7 +16,7 @@ maintainers = [
     { name = "muratbulat", email = "muratbulat@users.noreply.github.com" },
 ]
 classifiers = [
-    "Development Status :: 3 - Alpha",
+    "Development Status :: 5 - Production/Stable",
     "Framework :: Django",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.12",

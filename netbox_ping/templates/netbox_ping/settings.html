@@ -5,11 +5,11 @@
 {% block title %}{% trans "NetBox Ping NG — Settings" %}{% endblock %}
 
 {% block header %}
-<div class="d-flex justify-content-between align-items-center">
+<div class="d-flex flex-wrap gap-2 justify-content-between align-items-center">
   <h1><span class="mdi mdi-cog-outline"></span> {% trans "NetBox Ping NG Settings" %}</h1>
   {% if can_change_settings %}
   <button type="submit" form="settings-form" class="btn btn-primary">
-    <span class="mdi mdi-content-save"></span> {% trans "Save Settings" %}
+    <span class="mdi mdi-content-save"></span> {% trans "Save settings" %}
   </button>
   {% endif %}
 </div>
@@ -17,139 +17,73 @@
 
 {% block content %}
 
-{# ── Page-level context banner ── #}
-<div class="alert alert-light border d-flex align-items-start gap-3 mb-4 py-2">
-  <span class="mdi mdi-information-outline text-muted mt-1 flex-shrink-0"></span>
-  <div class="small text-muted">
-    <strong class="text-body">{% trans "Site-wide defaults." %}</strong>
-    {% blocktrans trimmed %}These settings apply to all prefixes unless overridden. Scheduled scanning, stale detection, and ping routing can each be customised per-prefix from the prefix's <strong>Ping Status</strong> tab.{% endblocktrans %}
-  </div>
+{% if form.errors %}
+<div class="alert alert-danger" role="alert" id="settings-errors">
+  <span class="mdi mdi-alert-circle-outline"></span> {% trans "Settings were not saved. Please correct the errors below." %}
+  {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
 </div>
+{% endif %}
 
-<div class="alert {% if housekeeping_enabled %}alert-warning{% else %}alert-secondary{% endif %}" id="housekeeping-status">
-  <span class="mdi mdi-broom"></span>
-  <div>
-    {% if housekeeping_enabled %}
-      <strong>{% trans "Housekeeping: enabled." %}</strong>
-      {% blocktrans trimmed %}Ping history above the maximum and scan events older than 7 days are deleted, and "New" badges expire.{% endblocktrans %}
-    {% else %}
-      <strong>{% trans "Housekeeping: disabled." %}</strong>
-      {% blocktrans trimmed %}Ping history and scan events are kept, the history maximum is not applied and "New" badges do not expire.{% endblocktrans %}
-    {% endif %}
-    {% blocktrans trimmed %}It is controlled by <code>housekeeping_enabled</code> in <code>PLUGINS_CONFIG</code> and does not affect automatic IP removal.{% endblocktrans %}
-  </div>
-</div>
+{# A confirmation appears when its switch is turned on, and stays while it has an error. #}
+<style>
+  #settings-form .d-confirm:not(:has(.has-errors)) { display: none; }
+  #settings-form:has(#id_stale_remove_enabled:checked) .confirm-stale,
+  #settings-form:has(#id_housekeeping_enabled option[value="True"]:checked) .confirm-housekeeping{% if form.inherited_housekeeping %},
+  #settings-form:has(#id_housekeeping_enabled option[value=""]:checked) .confirm-housekeeping{% endif %} { display: block !important; }
+</style>
 
 <form method="post" id="settings-form">
   {% csrf_token %}
-
-  {# ── Row 1: Scheduling + Ping Performance ── #}
-  <div class="row g-4 mb-4">
-
-    <div class="col-md-6">
-      <div class="card h-100">
-        <h5 class="card-header">
-          <span class="mdi mdi-clock-outline"></span> {% trans "Scheduled Scanning" %}
-        </h5>
+  <div class="row g-3 mb-3">
+    <div class="col-lg-6">
+      <div class="card h-100 mb-0">
+        <h2 class="card-header h5"><span class="mdi mdi-clock-outline me-2"></span> {% trans "Scheduling" %}</h2>
         <div class="card-body">
-          <p class="text-muted small mb-3">
-            {% blocktrans trimmed %}Default schedule for all prefixes. Individual prefixes can override these intervals — or disable scanning entirely — from their <strong>Ping Status</strong> tab.{% endblocktrans %}
-          </p>
-
-          <h6 class="text-muted border-bottom pb-1 mb-3">
-            <span class="mdi mdi-lan-check"></span> {% trans "Ping Existing IPs" %}
-          </h6>
-          {% for field in form %}{% if field.name in 'auto_scan_enabled,auto_scan_interval' %}
-          <div class="mb-3">
-            <label for="{{ field.id_for_label }}" class="form-label fw-semibold">{{ field.label }}</label>
-            {{ field }}
-            {% if field.help_text %}<div class="form-text text-muted">{{ field.help_text }}</div>{% endif %}
-            {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
-          </div>
-          {% endif %}{% endfor %}
-
-          <h6 class="text-muted border-bottom pb-1 mb-3 mt-4">
-            <span class="mdi mdi-magnify-scan"></span> {% trans "Discover New IPs" %}
-          </h6>
-          {% for field in form %}{% if field.name in 'auto_discover_enabled,auto_discover_interval,max_prefix_size,discover_inherit_vrf_from_prefix' %}
-          <div class="mb-3{% if field.field.widget.input_type == 'checkbox' %} form-check{% endif %}">
-            <label for="{{ field.id_for_label }}" class="form-label fw-semibold">{{ field.label }}</label>
-            {{ field }}
-            {% if field.help_text %}<div class="form-text text-muted">{{ field.help_text }}</div>{% endif %}
-            {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
-          </div>
-          {% endif %}{% endfor %}
+          {% include 'netbox_ping/inc/settings_field.html' with field=form.auto_scan_enabled %}
+          {% include 'netbox_ping/inc/settings_field.html' with field=form.auto_scan_interval %}
+          {% include 'netbox_ping/inc/settings_field.html' with field=form.auto_discover_enabled %}
+          {% include 'netbox_ping/inc/settings_field.html' with field=form.auto_discover_interval %}
         </div>
       </div>
     </div>
-
-    <div class="col-md-6">
-      <div class="card h-100">
-        <h5 class="card-header">
-          <span class="mdi mdi-tune"></span> {% trans "Ping Performance" %}
-        </h5>
+    <div class="col-lg-6">
+      <div class="card h-100 mb-0">
+        <h2 class="card-header h5"><span class="mdi mdi-lan-check me-2"></span> {% trans "Ping and discovery" %}</h2>
         <div class="card-body">
-          <p class="text-muted small mb-3">
-            {% blocktrans trimmed %}Control concurrency, timeout, and what to do with reserved IPs. Raise concurrency if your system supports many open file handles.{% endblocktrans %}
-          </p>
-          {% for field in form %}{% if field.name in 'ping_concurrency,ping_timeout,ping_count,skip_reserved_ips,ping_history_max_records' %}
-          <div class="mb-3">
-            <label for="{{ field.id_for_label }}" class="form-label fw-semibold">{{ field.label }}</label>
-            {{ field }}
-            {% if field.help_text %}<div class="form-text text-muted">{{ field.help_text }}</div>{% endif %}
-            {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+          <div class="row gx-3">
+            <div class="col-md-6">
+          {% include 'netbox_ping/inc/settings_field.html' with field=form.ping_count %}
+          {% include 'netbox_ping/inc/settings_field.html' with field=form.ping_timeout %}
+          {% include 'netbox_ping/inc/settings_field.html' with field=form.ping_concurrency %}
+          {% include 'netbox_ping/inc/settings_field.html' with field=form.skip_reserved_ips %}
+            </div>
+            <div class="col-md-6">
+          {% include 'netbox_ping/inc/settings_field.html' with field=form.max_prefix_size %}
+          {% include 'netbox_ping/inc/settings_field.html' with field=form.max_discovery_targets %}
+          {% include 'netbox_ping/inc/settings_field.html' with field=form.discover_inherit_vrf_from_prefix %}
+            </div>
           </div>
-          {% endif %}{% endfor %}
         </div>
       </div>
     </div>
-
-  </div>{# end row 1 #}
-
-  {# ── SSH Jumphost ── #}
-  <div class="card mb-4" style="border: 2px solid var(--bs-primary-border-subtle);">
-    <h5 class="card-header d-flex align-items-center gap-2">
-      <span class="mdi mdi-server-network"></span> {% trans "SSH Jumphost" %}
-    </h5>
-    <div class="card-body">
-
-      <div class="alert alert-primary d-flex align-items-start gap-3 mb-4">
-        <span class="mdi mdi-earth fs-4 mt-1 flex-shrink-0"></span>
-        <div>
-          <strong>{% trans "When enabled, all pings and scans run through the selected jumphost." %}</strong>
-          <br>
-          {% blocktrans trimmed %}Covers scheduled auto-scans, manual "Ping All IPs", "Discover New IPs", and single-IP pings. Useful when NetBox cannot reach monitored networks directly.{% endblocktrans %}
-          <br class="mb-1">
-          <span class="text-muted">
-            {% blocktrans trimmed %}Per-prefix: set <strong>Ping Mode</strong> on a prefix's <strong>Ping Status</strong> tab to <em>Force Local</em> (skip jumphost for that prefix) or <em>Force SSH</em> (use a different jumphost for that prefix only).{% endblocktrans %}
-          </span>
-        </div>
-      </div>
-
-      <div class="row g-4">
-        <div class="col-md-5">
-          {% for field in form %}{% if field.name in 'ssh_jumphost_enabled,default_jumphost,ssh_fallback_to_local' %}
-          <div class="mb-3">
-            <label for="{{ field.id_for_label }}" class="form-label fw-semibold">{{ field.label }}</label>
-            {{ field }}
-            {% if field.help_text %}<div class="form-text text-muted">{{ field.help_text }}</div>{% endif %}
-            {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
-          </div>
-          {% endif %}{% endfor %}
-        </div>
-
-        <div class="col-md-7">
-          <div class="d-flex justify-content-between align-items-center mb-3">
-            <h6 class="text-muted mb-0">
-              <span class="mdi mdi-server-network"></span> {% trans "Configured Jumphosts" %}
-            </h6>
-{% if perms.netbox_ping.add_sshjumphost %}
-            <a href="{% url 'plugins:netbox_ping:sshjumphost_add' %}" class="btn btn-sm btn-outline-success">
-              <span class="mdi mdi-plus"></span> {% trans "Add Jumphost" %}
-            </a>
-{% endif %}
-          </div>
-
+    <div class="col-12">
+      <div class="card h-100 mb-0">
+        <h2 class="card-header h5"><span class="mdi mdi-server-network me-2"></span> {% trans "SSH jump hosts" %}</h2>
+        <div class="card-body">
+          <div class="row g-3">
+            <div class="col-lg-4">
+          {% include 'netbox_ping/inc/settings_field.html' with field=form.ssh_jumphost_enabled %}
+          {% include 'netbox_ping/inc/settings_field.html' with field=form.default_jumphost %}
+          {% include 'netbox_ping/inc/settings_field.html' with field=form.ssh_fallback_to_local %}
+          {% include 'netbox_ping/inc/settings_field.html' with field=form.ssh_max_sessions %}
+              {% if request.user.is_superuser %}
+              <div class="small" id="ssh-key-directory">
+                <span class="text-muted">{% trans "SSH key directory:" %}</span>
+                {% if ssh_key_directory_configured %}{% trans "Configured" context "key directory" %}{% else %}{% trans "Not configured" context "key directory" %}{% endif %}
+              </div>
+              {% endif %}
+            </div>
+            <div class="col-lg-8">
           {% if jumphosts %}
           <div class="table-responsive">
             <table class="table table-sm table-hover mb-0">
@@ -168,10 +102,10 @@
                   <td><code>{{ jh.host }}:{{ jh.port }}</code></td>
                   <td>{{ jh.username }}</td>
                   <td class="text-end">
-                    {% if perms.netbox_ping.change_sshjumphost %}<a href="{% url 'plugins:netbox_ping:sshjumphost_edit' pk=jh.pk %}" class="btn btn-sm btn-outline-primary me-1">
+                    {% if perms.netbox_ping.change_sshjumphost %}<a href="{% url 'plugins:netbox_ping:sshjumphost_edit' pk=jh.pk %}" class="btn btn-sm btn-outline-primary me-1" title="{% trans 'Edit' %}" aria-label="{% trans 'Edit' %}">
                       <span class="mdi mdi-pencil"></span>
                     </a>
-                    {% endif %}{% if perms.netbox_ping.delete_sshjumphost %}<a href="{% url 'plugins:netbox_ping:sshjumphost_delete' pk=jh.pk %}" class="btn btn-sm btn-outline-danger">
+                    {% endif %}{% if perms.netbox_ping.delete_sshjumphost %}<a href="{% url 'plugins:netbox_ping:sshjumphost_delete' pk=jh.pk %}" class="btn btn-sm btn-outline-danger" title="{% trans 'Delete' %}" aria-label="{% trans 'Delete' %}">
                       <span class="mdi mdi-delete"></span>
                     </a>{% endif %}
                   </td>
@@ -181,252 +115,160 @@
             </table>
           </div>
           {% else %}
-          <div class="text-center py-4 rounded border bg-body-tertiary text-muted">
-            <span class="mdi mdi-server-off d-block fs-1 mb-2 opacity-25"></span>
-            {% trans "No jumphosts configured yet." %}
-            <br>
+          <div class="text-muted">
+            {% trans "No jump hosts configured." %}
+            
 {% if perms.netbox_ping.add_sshjumphost %}
             <a href="{% url 'plugins:netbox_ping:sshjumphost_add' %}" class="btn btn-sm btn-outline-success mt-2">
-              <span class="mdi mdi-plus"></span> {% trans "Add your first jumphost" %}
+              <span class="mdi mdi-plus"></span> {% trans "Add jump host" %}
             </a>
 {% endif %}
           </div>
           {% endif %}
-        </div>
-      </div>
-
-    </div>
-  </div>
-
-  {# ── Row 2: DNS Servers + DNS Sync ── #}
-  <div class="row g-4 mb-4">
-
-    <div class="col-md-6">
-      <div class="card h-100">
-        <h5 class="card-header">
-          <span class="mdi mdi-dns-outline"></span> {% trans "DNS Servers" %}
-        </h5>
-        <div class="card-body">
-          <p class="text-muted small mb-3">
-            {% blocktrans trimmed %}Up to three resolvers for reverse DNS lookups. Leave blank to use the system resolver.{% endblocktrans %}
-          </p>
-          {% for field in form %}{% if field.name in 'dns_server1,dns_server2,dns_server3,perform_dns_lookup' %}
-          <div class="mb-3">
-            <label for="{{ field.id_for_label }}" class="form-label fw-semibold">{{ field.label }}</label>
-            {{ field }}
-            {% if field.help_text %}<div class="form-text text-muted">{{ field.help_text }}</div>{% endif %}
-            {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+{% if perms.netbox_ping.add_sshjumphost and jumphosts %}
+          <div class="text-end mt-2">
+            <a href="{% url 'plugins:netbox_ping:sshjumphost_add' %}" class="btn btn-sm btn-outline-success">
+              <span class="mdi mdi-plus"></span> {% trans "Add jump host" %}
+            </a>
           </div>
-          {% endif %}{% endfor %}
-        </div>
-      </div>
-    </div>
-
-    <div class="col-md-6">
-      <div class="card h-100">
-        <h5 class="card-header">
-          <span class="mdi mdi-sync"></span> {% trans "DNS Sync to NetBox" %}
-        </h5>
-        <div class="card-body">
-          <p class="text-muted small mb-3">
-            {% blocktrans trimmed %}Write resolved DNS names back to the built-in <code>IPAddress.dns_name</code> field in NetBox.{% endblocktrans %}
-          </p>
-          {% for field in form %}{% if field.name in 'dns_sync_to_netbox,dns_clear_on_missing,dns_preserve_if_alive' %}
-          <div class="mb-3">
-            <label for="{{ field.id_for_label }}" class="form-label fw-semibold">{{ field.label }}</label>
-            {{ field }}
-            {% if field.help_text %}<div class="form-text text-muted">{{ field.help_text }}</div>{% endif %}
-            {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
-          </div>
-          {% endif %}{% endfor %}
-        </div>
-      </div>
-    </div>
-
-  </div>{# end row 2 #}
-
-  {# ── Stale IP Detection ── #}
-  <div class="card mb-4">
-    <h5 class="card-header">
-      <span class="mdi mdi-timer-sand"></span> {% trans "Stale IP Detection" %}
-    </h5>
-    <div class="card-body">
-      <p class="text-muted small mb-3">
-        {% blocktrans trimmed %}Tag IPs that have been unreachable for too long, and optionally delete them from NetBox. Use per-prefix <strong>Stale Detection</strong> mode to exclude critical prefixes.{% endblocktrans %}
-      </p>
-      <div class="row">
-        <div class="col-md-6">
-          <h6 class="text-muted border-bottom pb-1 mb-3">
-            <span class="mdi mdi-tag-outline"></span> {% trans "Stale Tagging" %}
-          </h6>
-          {% for field in form %}{% if field.name in 'stale_enabled,stale_scans_threshold,stale_days_threshold' %}
-          <div class="mb-3">
-            <label for="{{ field.id_for_label }}" class="form-label fw-semibold">{{ field.label }}</label>
-            {{ field }}
-            {% if field.help_text %}<div class="form-text text-muted">{{ field.help_text }}</div>{% endif %}
-            {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
-          </div>
-          {% endif %}{% endfor %}
-        </div>
-        <div class="col-md-6">
-          <h6 class="text-muted border-bottom pb-1 mb-3">
-            <span class="mdi mdi-delete-outline"></span> {% trans "Auto-Remove" %}
-          </h6>
-          {% for field in form %}{% if field.name in 'stale_remove_enabled,stale_remove_days,confirm_stale_remove' %}
-          <div class="mb-3">
-            <label for="{{ field.id_for_label }}" class="form-label fw-semibold">{{ field.label }}</label>
-            {{ field }}
-            {% if field.help_text %}<div class="form-text text-muted">{{ field.help_text }}</div>{% endif %}
-            {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
-          </div>
-          {% endif %}{% endfor %}
-          <div class="alert alert-warning d-flex align-items-start gap-2 mb-0">
-            <span class="mdi mdi-alert-outline mt-1 flex-shrink-0"></span>
-            <div class="small">
-              <strong>{% trans "Auto-remove permanently deletes IPs from NetBox." %}</strong>
-              {% blocktrans trimmed %}Protect critical prefixes by setting their Stale Detection to <em>Exclude</em>.{% endblocktrans %}
+{% endif %}
             </div>
           </div>
         </div>
       </div>
     </div>
-  </div>
-
-  {# ── Row 3: New IP Badge + Email Notifications ── #}
-  <div class="row g-4 mb-4">
-
-    <div class="col-md-4">
-      <div class="card h-100">
-        <h5 class="card-header">
-          <span class="mdi mdi-new-box"></span> {% trans "New IP Badge" %}
-        </h5>
+    <div class="col-lg-6">
+      <div class="card h-100 mb-0">
+        <h2 class="card-header h5"><span class="mdi mdi-dns-outline me-2"></span> {% trans "DNS" %}</h2>
         <div class="card-body">
-          {% for field in form %}{% if field.name == 'new_ip_days_threshold' %}
-          <div class="mb-2">
-            <label for="{{ field.id_for_label }}" class="form-label fw-semibold">{{ field.label }}</label>
-            {{ field }}
-            {% if field.help_text %}<div class="form-text text-muted">{{ field.help_text }}</div>{% endif %}
-            {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
-          </div>
-          {% endif %}{% endfor %}
-          <div class="form-text">
-            {% blocktrans trimmed %}Auto-discovered IPs display a <span class="badge text-bg-info">New</span> badge for this many days. Set to <strong>0</strong> to disable.{% endblocktrans %}
-          </div>
+          {% include 'netbox_ping/inc/settings_field.html' with field=form.perform_dns_lookup %}
+          {% include 'netbox_ping/inc/settings_field.html' with field=form.dns_server1 %}
+          {% include 'netbox_ping/inc/settings_field.html' with field=form.dns_server2 %}
+          {% include 'netbox_ping/inc/settings_field.html' with field=form.dns_server3 %}
         </div>
       </div>
     </div>
-
-    <div class="col-md-8">
-      <div class="card h-100">
-        <h5 class="card-header">
-          <span class="mdi mdi-email-outline"></span> {% trans "Email Notifications" %}
-        </h5>
+    <div class="col-lg-6">
+      <div class="card h-100 mb-0">
+        <h2 class="card-header h5"><span class="mdi mdi-sync me-2"></span> {% trans "DNS synchronization" %}</h2>
         <div class="card-body">
-          <div class="row">
+          {% include 'netbox_ping/inc/settings_field.html' with field=form.dns_sync_to_netbox %}
+          {% include 'netbox_ping/inc/settings_field.html' with field=form.dns_clear_on_missing %}
+          {% include 'netbox_ping/inc/settings_field.html' with field=form.dns_preserve_if_alive %}
+        </div>
+      </div>
+    </div>
+    <div class="col-12">
+      <div class="card h-100 mb-0">
+        <h2 class="card-header h5"><span class="mdi mdi-database-clock-outline me-2"></span> {% trans "Data retention" %}</h2>
+        <div class="card-body">
+          <div class="row gx-3">
             <div class="col-md-6">
-              {% for field in form %}{% if field.name in 'email_notifications_enabled,email_recipients,email_digest_interval,include_backlog' %}
-              <div class="mb-3">
-                <label for="{{ field.id_for_label }}" class="form-label fw-semibold">{{ field.label }}</label>
-                {{ field }}
-                {% if field.help_text %}<div class="form-text text-muted">{{ field.help_text }}</div>{% endif %}
-                {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
-              </div>
-              {% endif %}{% endfor %}
+          {% include 'netbox_ping/inc/settings_field.html' with field=form.housekeeping_enabled %}
+          {% if not form.housekeeping_was_on %}<div class="confirm-housekeeping d-confirm">{% include 'netbox_ping/inc/settings_field.html' with field=form.confirm_housekeeping %}</div>{% endif %}
             </div>
             <div class="col-md-6">
-              {% for field in form %}{% if field.name in 'email_include_details,email_utilization_threshold,email_on_change_only' %}
-              <div class="mb-3">
-                <label for="{{ field.id_for_label }}" class="form-label fw-semibold">{{ field.label }}</label>
-                {{ field }}
-                {% if field.help_text %}<div class="form-text text-muted">{{ field.help_text }}</div>{% endif %}
-                {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
-              </div>
-              {% endif %}{% endfor %}
-              {% if settings.email_digest_since and settings.email_digest_since != digest_backlog_since %}
-              <div class="text-muted small" id="digest-boundary">
-                <span class="mdi mdi-flag-outline"></span>
-                {% blocktrans trimmed with since=settings.email_digest_since|date:"DATETIME_FORMAT" %}Digests include events since {{ since }}.{% endblocktrans %}
-              </div>
-              {% endif %}
-              {% if settings.email_last_digest_sent %}
-              <div class="text-muted small">
-                <span class="mdi mdi-clock-outline"></span>
-                {% blocktrans trimmed with age=settings.email_last_digest_sent|timesince %}Last digest sent: {{ age }} ago{% endblocktrans %}
-              </div>
-              {% endif %}
+          {% include 'netbox_ping/inc/settings_field.html' with field=form.ping_history_max_records %}
+          {% include 'netbox_ping/inc/settings_field.html' with field=form.new_ip_days_threshold %}
             </div>
           </div>
         </div>
+      </div>
+    </div>
+    <div class="col-12">
+      <div class="card h-100 mb-0">
+        <h2 class="card-header h5"><span class="mdi mdi-timer-sand me-2"></span> {% trans "Stale IP detection" %}</h2>
+        <div class="card-body">
+          <div class="row gx-3">
+            <div class="col-md-6">
+          {% include 'netbox_ping/inc/settings_field.html' with field=form.stale_enabled %}
+          {% include 'netbox_ping/inc/settings_field.html' with field=form.stale_scans_threshold %}
+          {% include 'netbox_ping/inc/settings_field.html' with field=form.stale_days_threshold %}
+            </div>
+            <div class="col-md-6">
+          {% include 'netbox_ping/inc/settings_field.html' with field=form.stale_remove_enabled %}
+          {% include 'netbox_ping/inc/settings_field.html' with field=form.stale_remove_days %}
+          {% if not form.stale_remove_was_on %}<div class="confirm-stale d-confirm">{% include 'netbox_ping/inc/settings_field.html' with field=form.confirm_stale_remove %}</div>{% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-12">
+      <div class="card h-100 mb-0">
+        <h2 class="card-header h5"><span class="mdi mdi-email-outline me-2"></span> {% trans "Email notifications" %}</h2>
+        <div class="card-body">
+          <div class="row gx-3">
+            <div class="col-md-6">
+          {% include 'netbox_ping/inc/settings_field.html' with field=form.email_notifications_enabled %}
+          {% include 'netbox_ping/inc/settings_field.html' with field=form.email_recipients %}
+          {% if form.backlog_count %}{% include 'netbox_ping/inc/settings_field.html' with field=form.include_backlog %}{% endif %}
+            </div>
+            <div class="col-md-6">
+          {% include 'netbox_ping/inc/settings_field.html' with field=form.email_digest_interval %}
+          {% include 'netbox_ping/inc/settings_field.html' with field=form.email_utilization_threshold %}
+          {% include 'netbox_ping/inc/settings_field.html' with field=form.email_include_details %}
+          {% include 'netbox_ping/inc/settings_field.html' with field=form.email_on_change_only %}
+          {% if settings.email_digest_since and settings.email_digest_since != digest_backlog_since %}
+          <div class="text-muted small" id="digest-boundary">
+            {% blocktrans trimmed with since=settings.email_digest_since|date:"DATETIME_FORMAT" %}Digests include events since {{ since }}{% endblocktrans %}
+          </div>
+          {% endif %}
+          {% if settings.email_last_digest_sent %}
+          <div class="text-muted small">
+            {% blocktrans trimmed with age=settings.email_last_digest_sent|timesince %}Last digest sent: {{ age }} ago{% endblocktrans %}
+          </div>
+          {% endif %}
+            </div>
+          </div>
+        </div>
+        {% if can_change_settings %}
         <div class="card-footer text-end">
-          {% if can_change_settings %}
           <button type="submit" form="test-email-form" class="btn btn-sm btn-outline-secondary">
-            <span class="mdi mdi-email-fast-outline"></span> {% trans "Send Test Email" %}
+            <span class="mdi mdi-email-fast-outline"></span> {% trans "Send test email" %}
           </button>
           <button type="submit" form="send-digest-form" class="btn btn-sm btn-outline-primary ms-2">
-            <span class="mdi mdi-email-arrow-right-outline"></span> {% trans "Send Digest Now" %}
+            <span class="mdi mdi-email-arrow-right-outline"></span> {% trans "Send digest now" %}
           </button>
-          {% endif %}
         </div>
+        {% endif %}
       </div>
     </div>
-
-  </div>{# end row 3 #}
-
-  {# ── Row 4: SLA Thresholds ── #}
-  <div class="row g-3 mt-1">
-    <div class="col-md-12">
-      <div class="card">
-        <h5 class="card-header">
-          <span class="mdi mdi-shield-check-outline"></span> {% trans "SLA / Uptime Thresholds" %}
-        </h5>
+    <div class="col-12">
+      <div class="card h-100 mb-0">
+        <h2 class="card-header h5"><span class="mdi mdi-shield-check-outline me-2"></span> {% trans "SLA thresholds" %}</h2>
         <div class="card-body">
-          <p class="small text-muted mb-3">
-            {% blocktrans trimmed %}Uptime percentage tiers used for the colored badges on Ping Result and IP detail pages. Defaults match common SLA targets (99.9% / 99.0% / 95.0%) — adjust to match your organization's SLA contracts.{% endblocktrans %}
-          </p>
-          <div class="row g-3">
-            {% for field in form %}{% if field.name in 'sla_excellent_threshold,sla_good_threshold,sla_warning_threshold' %}
-            <div class="col-md-4">
-              <label for="{{ field.id_for_label }}" class="form-label fw-semibold">{{ field.label }}</label>
-              {{ field }}
-              {% if field.help_text %}<div class="form-text text-muted">{{ field.help_text }}</div>{% endif %}
-              {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
-            </div>
-            {% endif %}{% endfor %}
-          </div>
-          <div class="mt-3 small text-muted">
-            <strong>{% trans "Color scale:" %}</strong>
-            <span class="badge text-bg-success">≥ {% trans "Excellent" context "SLA tier" %}</span>
-            <span class="badge text-bg-info">≥ {% trans "Good" context "SLA tier" %}</span>
-            <span class="badge text-bg-warning">≥ {% trans "Warning" context "SLA tier" %}</span>
-            <span class="badge text-bg-danger">&lt; {% trans "Warning" context "SLA tier" %}</span>
+          <div class="row gx-3">
+            <div class="col-md-4">{% include 'netbox_ping/inc/settings_field.html' with field=form.sla_excellent_threshold %}</div>
+            <div class="col-md-4">{% include 'netbox_ping/inc/settings_field.html' with field=form.sla_good_threshold %}</div>
+            <div class="col-md-4">{% include 'netbox_ping/inc/settings_field.html' with field=form.sla_warning_threshold %}</div>
           </div>
         </div>
       </div>
     </div>
   </div>
 
-  <div class="text-end mb-4 mt-3">
-    <button type="submit" class="btn btn-primary btn-lg">
-      <span class="mdi mdi-content-save"></span> {% trans "Save Settings" %}
+  {% if can_change_settings %}
+  <div class="text-end mb-3">
+    <button type="submit" class="btn btn-primary">
+      <span class="mdi mdi-content-save"></span> {% trans "Save settings" %}
     </button>
   </div>
-
+  {% endif %}
 </form>
 
-<form id="test-email-form" method="post" action="{% url 'plugins:netbox_ping:test_email' %}" style="display:none;">
+<form id="test-email-form" method="post" action="{% url 'plugins:netbox_ping:test_email' %}" class="d-none">
   {% csrf_token %}
 </form>
-<form id="send-digest-form" method="post" action="{% url 'plugins:netbox_ping:send_digest' %}" style="display:none;">
+<form id="send-digest-form" method="post" action="{% url 'plugins:netbox_ping:send_digest' %}" class="d-none">
   {% csrf_token %}
 </form>
 
-{# ── Per-Prefix Schedule Overrides ── #}
 <div class="card">
-  <h5 class="card-header d-flex justify-content-between align-items-center">
-    <span><span class="mdi mdi-calendar-clock"></span> {% trans "Per-Prefix Schedule Overrides" %}</span>
-    <span class="text-muted small fw-normal">{% trans "Configure from a prefix's Ping Status tab" %}</span>
-  </h5>
-  <div class="card-body{% if not schedule_data %} text-center py-5{% endif %}">
+  <h2 class="card-header h5">
+    <span class="mdi mdi-calendar-clock me-2"></span> {% trans "Prefix schedules" %}
+  </h2>
+  <div class="card-body">
     {% if schedule_data %}
     <div class="table-responsive">
       <table class="table table-hover mb-0">
@@ -496,9 +338,7 @@
       </table>
     </div>
     {% else %}
-    <span class="mdi mdi-calendar-clock d-block fs-1 text-muted opacity-25 mb-2"></span>
-    <div class="text-muted">{% trans "No per-prefix overrides configured yet." %}</div>
-    <small class="text-muted">{% blocktrans trimmed %}Set them up from a prefix's <strong>Ping Status</strong> tab.{% endblocktrans %}</small>
+    <div class="text-muted">{% blocktrans trimmed %}No overrides. Set them on a prefix's <strong>Ping Status</strong> tab.{% endblocktrans %}</div>
     {% endif %}
   </div>
 </div>

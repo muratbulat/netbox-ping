@@ -43,6 +43,8 @@ from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
+from . import runtime
+from .runtime import DEFAULT_MAX_DISCOVERY_TARGETS, HARD_MAX_DISCOVERY_TARGETS
 from .ssh import (
     SSHConfigurationError,
     SSHError,
@@ -97,11 +99,6 @@ __all__ = (
 
 # ── Limits ────────────────────────────────────────────────────────────────
 
-#: Default discovery limit in addresses (IPv4 /20, IPv6 /116). Override with
-#: PLUGINS_CONFIG['netbox_ping']['max_discovery_targets'].
-DEFAULT_MAX_DISCOVERY_TARGETS = 4096
-#: Absolute ceiling, applied even if a larger value is configured.
-HARD_MAX_DISCOVERY_TARGETS = 65536
 MIN_WORKERS = 1
 MAX_WORKERS = 256
 DEFAULT_WORKERS = 100
@@ -169,19 +166,8 @@ def coerce_ping_timeout(value):
 
 
 def get_max_discovery_targets():
-    """Configured discovery limit (addresses), defaulting to 4096 and never above 65536."""
-    configured = DEFAULT_MAX_DISCOVERY_TARGETS
-    try:
-        from django.conf import settings as django_settings
-        plugin_cfg = (getattr(django_settings, 'PLUGINS_CONFIG', None) or {}).get('netbox_ping') or {}
-        raw = plugin_cfg.get('max_discovery_targets', DEFAULT_MAX_DISCOVERY_TARGETS)
-        if not isinstance(raw, bool):
-            configured = int(raw)
-    except (TypeError, ValueError, AttributeError):
-        configured = DEFAULT_MAX_DISCOVERY_TARGETS
-    if configured < 1:
-        configured = DEFAULT_MAX_DISCOVERY_TARGETS
-    return min(configured, HARD_MAX_DISCOVERY_TARGETS)
+    """Effective discovery limit (addresses): Settings override or PLUGINS_CONFIG, never above 65536."""
+    return runtime.max_discovery_targets()
 
 
 def _to_network(prefix):
@@ -237,8 +223,8 @@ def validate_discovery_target(prefix_obj, max_targets=None):
         family = f'IPv{network.version}'
         raise DiscoveryTargetLimitError(
             _('Refusing to discover %(network)s: it contains %(addresses)s addresses, more than the '
-              'configured limit of %(limit)s (%(family)s). Discover smaller child prefixes or raise '
-              "PLUGINS_CONFIG['netbox_ping']['max_discovery_targets'] (hard maximum %(maximum)s).") % {
+              'configured limit of %(limit)s (%(family)s). Discover smaller child prefixes or raise the '
+              'maximum discovery targets (hard maximum %(maximum)s).') % {
                 'network': network, 'addresses': f'{network.num_addresses:,}', 'limit': f'{limit:,}',
                 'family': family, 'maximum': f'{HARD_MAX_DISCOVERY_TARGETS:,}',
             }
@@ -787,14 +773,7 @@ def _session_workers(workers, session):
     """Probes over SSH share one connection; sshd refuses sessions beyond MaxSessions (default 10)."""
     if session is None:
         return workers
-    from django.conf import settings as django_settings
-
-    config = getattr(django_settings, 'PLUGINS_CONFIG', {}).get('netbox_ping', {})
-    try:
-        limit = int(config.get('ssh_max_sessions', 8))
-    except (TypeError, ValueError):
-        limit = 8
-    return max(1, min(workers, limit))
+    return max(1, min(workers, runtime.ssh_max_sessions()))
 
 
 def _confirm_through_route(data, fallback_used):

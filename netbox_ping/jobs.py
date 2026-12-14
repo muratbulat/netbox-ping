@@ -23,9 +23,9 @@ from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
-from netbox.plugins import get_plugin_config
 from netbox.jobs import JobRunner, system_job
 
+from . import runtime
 from .models import PluginSettings
 from .utils import ensure_user_may_run
 
@@ -82,8 +82,8 @@ def _current_user(runner):
 
 
 def _retention_allowed():
-    """Whether jobs may delete or expire stored records. Only a literal True counts, so a typo keeps the data."""
-    return get_plugin_config('netbox_ping', 'housekeeping_enabled') is True
+    """Whether jobs may delete or expire stored records."""
+    return runtime.housekeeping_enabled()
 
 
 def _cancel_tracked_job(job_class, job_id):

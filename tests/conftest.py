@@ -4,6 +4,8 @@ import datetime
 import sys
 from types import ModuleType
 
+import pytest
+
 
 # ── Stub unavailable NetBox/IPAM packages ─────────────────────────────────
 # netbox_ping/__init__.py does `from netbox.plugins import PluginConfig`.
@@ -120,3 +122,13 @@ def make_prefix_schedule(scan_mode="follow_global", scan_interval=60,
         discover_mode=discover_mode,
         discover_interval=discover_interval,
     )
+
+
+# ── Settings overrides ────────────────────────────────────────────────────
+
+@pytest.fixture(autouse=True)
+def _no_settings_overrides(monkeypatch):
+    """There is no settings table here: PLUGINS_CONFIG alone decides."""
+    from netbox_ping import runtime
+
+    monkeypatch.setattr(runtime, "_override", lambda name: None)
