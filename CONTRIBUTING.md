@@ -37,10 +37,11 @@ Enhancement suggestions are tracked as GitHub issues. When creating an enhanceme
 ## Development Process
 
 1. Fork the repo
-2. Create a new branch
-3. Make your changes
-4. Add tests if applicable
-5. Submit a pull request
+2. Switch to the `dev` branch and make your changes there
+3. Add tests if applicable
+4. Submit a pull request from your fork to `dev`
+
+This repository has two branches: `dev` for development and `main` for stable code and releases.
 
 ## Setting Up Development Environment
 
